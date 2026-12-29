@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Level Up: plan dnia i treningi</title>
+<meta name="claude:search" content="Lista zadań i treningów w formie gry. Dodajesz pozycje, odhaczasz je, zbierasz XP, poziomy i serie dni.">
+<style>
+:root{--bg:#eef1fb;--card:#fff;--ink:#1c1b3a;--muted:#5d5c7a;--acc:#5b3df5;--on:#fff;--xp:#ffb000;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15132b;--card:#221f42;--ink:#f1efff;--muted:#aaa6cc;--acc:#9b87ff;--on:#15132b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15132b;--card:#221f42;--ink:#f1efff;--muted:#aaa6cc;--acc:#9b87ff;--on:#15132b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+html{scroll-padding-top:env(safe-area-inset-top,0)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1{font-size:2.6rem;margin:0}
+p{margin:.3rem 0;color:var(--muted)}
+.bar{height:14px;background:var(--card);border-radius:9px;overflow:hidden;margin:.6rem 0}
+.bar div{height:100%;background:var(--xp);transition:width .3s}
+nav,form{display:flex;gap:.5rem;margin:1rem 0}
+button,input{font:inherit;border:0;border-radius:10px;padding:.7rem .9rem;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+nav button{flex:1}
+nav button[aria-pressed="true"],form button{background:var(--acc);color:var(--on);font-weight:700}
+input{flex:1;min-width:0}
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;gap:.7rem;background:var(--card);border-radius:10px;padding:.2rem .3rem .2rem .9rem;margin-bottom:.5rem}
+li label{flex:1;display:flex;gap:.7rem;padding:.6rem 0;overflow-wrap:anywhere}
+li input{flex:none;width:1.3rem;height:1.3rem;accent-color:var(--acc)}
+.done span{text-decoration:line-through;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:.5rem 0}
+.cal button[aria-pressed="true"]{background:var(--acc);color:var(--on)}
+.cal .has{box-shadow:inset 0 -3px var(--xp)}
+select{font:inherit;border:0;border-radius:10px;padding:.7rem;background:var(--card);color:var(--ink);width:100%}
+.row{flex-wrap:wrap}.row input{flex:1 1 4rem}.row input.wide{flex-basis:100%}
+#days{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem}
+section{background:var(--card);border-radius:10px;padding:.8rem;margin-bottom:1rem}
+section input,section button{background:var(--bg)}
+h3{margin:0}small.ex{display:block;color:var(--muted)}
+[hidden]{display:none!important}
+.line{overflow-x:auto;background:var(--card);border-radius:10px;margin-bottom:.6rem}
+.dayl{position:relative;min-width:960px}
+.dayl div,.dayl small{position:absolute}
+.dayl small{top:2px;color:var(--muted)}
+.blk{height:32px;background:var(--acc);color:var(--on);border-radius:6px;overflow:hidden;white-space:nowrap;font-size:.75rem;padding:.4rem .2rem}
+.now{top:0;bottom:0;width:10px;margin-left:-5px;background:rgba(128,128,128,.5)}
+#clock{font-size:2.6rem;text-align:center;font-variant-numeric:tabular-nums}
+#list li label{flex-direction:column;gap:.2rem}
+.cal .day{padding:.35rem 3px;font-size:.95rem;position:relative}
+.cal .day.ev::before{content:'★';position:absolute;top:1px;right:3px;font-size:.6rem;color:var(--xp)}
+.blk.ev{background:var(--xp);color:#1c1b3a}
+.cal .day i{display:block;height:5px;border-radius:3px;margin-top:3px;overflow:hidden}
+.cal .day i b{display:block;height:100%;background:#2e9e55}
+.cal .full{background:#a8dcb5;color:#123d22}
+.cal .day[aria-pressed="true"]{background:var(--card);color:var(--ink);outline:3px solid var(--acc)}
+.cal .full[aria-pressed="true"]{background:#a8dcb5;color:#123d22}
+.blk.free{background:#6f7690;color:#fff}
+.times{display:flex;gap:.5rem;width:100%}.times label{flex:1}.times input{width:100%}
+.cal .day{padding:.55rem 3px}
+.cal .prog{position:relative;box-shadow:inset 0 -4px 0 var(--c)}
+.cal .prog::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -4px 0 #2e9e55;clip-path:inset(0 calc(100% - var(--p)) 0 0);pointer-events:none}
+.set{display:grid;grid-template-columns:2rem 1fr 4.2rem 4.2rem 2.8rem;gap:.4rem;align-items:center;padding:.3rem .4rem;background:var(--card)}
+.set.hd{font-size:.75rem;color:var(--muted)}
+.set.ok{background:color-mix(in srgb,#2e9e55 30%,var(--card))}
+.set input{width:100%;text-align:center;font-size:1.1rem;padding:.55rem 0}
+.set small{color:var(--muted)}
+.chk{padding:.55rem 0;color:var(--muted)}.chk.on{background:#2fd16e!important;color:#fff}
+.sw{position:relative;overflow:hidden}
+.sw>.trash{position:absolute;right:0;top:0;bottom:0;width:80px;background:#e0483e!important;color:#fff;border-radius:0;font-size:1.3rem}
+.sw>.set{position:relative;transition:transform .2s;touch-action:pan-y}
+.rb{position:relative;height:1.7rem;border-radius:8px;background:var(--bg);overflow:hidden;margin:.2rem 0 .5rem;text-align:center}
+.rb i{position:absolute;left:0;top:0;bottom:0;background:#3aa0ff44}.rb.act i{background:#3aa0ff}
+.rb span{position:relative;font-variant-numeric:tabular-nums}
+.up{color:#2e9e55}.down{color:#e0483e}
+nav button{padding:.7rem .3rem}
+header{display:flex;justify-content:space-between;margin:.2rem 0 .4rem}
+header button{font-size:1.4rem;width:2.8rem;height:2.8rem;padding:0;border-radius:50%}
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:75%;max-width:18rem;background:var(--bg);z-index:21;padding:calc(3rem + env(safe-area-inset-top,0px)) 1rem 1rem;transform:translateX(-105%);transition:transform .25s;box-shadow:4px 0 16px rgba(0,0,0,.3)}
+#drawer.open{transform:none}
+#drawer nav{flex-direction:column}
+#drawer nav button{text-align:left;font-size:1.05rem;padding:.9rem 1rem}
+#sheet{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:calc(2.5rem + env(safe-area-inset-top,0px)) 1.25rem 2rem}
+#sheet>div{max-width:30rem;margin:auto}
+#sheet button,#sheet textarea{margin:.25rem .25rem .25rem 0}
+textarea{width:100%;height:6rem;font:.8rem monospace;border:0;border-radius:10px;padding:.6rem;background:var(--card);color:var(--ink)}
+.file{display:inline-block;background:var(--card);border-radius:10px;padding:.7rem .9rem;cursor:pointer}
+.file input{display:none}
+button:disabled{opacity:.45}
+.danger{background:#e0483e!important;color:#fff!important}
+.seg{display:flex;gap:.5rem;margin:.6rem 0}.seg button{flex:1}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--on);font-weight:700}
+.opt{display:flex;gap:.7rem;align-items:center;padding:.6rem 0}.opt input{width:1.3rem;height:1.3rem;accent-color:var(--acc)}
+#sclose{position:fixed;top:calc(.8rem + env(safe-area-inset-top,0px));right:1rem;width:2.6rem;height:2.6rem;border-radius:50%;padding:0;font-size:1.2rem;z-index:31}
+#sheet{padding-top:calc(4rem + env(safe-area-inset-top,0px))}
+select.m{width:100%;margin:.3rem 0}
+section form button{background:var(--acc);color:var(--on);font-weight:700}
+.opt input,li input{flex:none}
+.rowo{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.65rem 0}
+.rowo select{width:auto;max-width:60%}
+.cat select{background:var(--bg)}
+.sw2{appearance:none;-webkit-appearance:none;flex:none!important;width:3rem!important;height:1.7rem!important;border-radius:1rem;background:#555a73!important;position:relative;cursor:pointer;margin:0;padding:0;transition:background .2s}
+.sw2::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.3rem;height:1.3rem;border-radius:50%;background:#fff;transition:transform .2s}
+.sw2:checked{background:var(--acc)!important}
+.sw2:checked::after{transform:translateX(1.3rem)}
+.wheel{position:relative;height:200px;width:3.4rem;overflow:hidden;border-radius:10px;background:var(--card);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+section .wheel{background:var(--bg)}
+.wl{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;padding:80px 0;box-sizing:border-box;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wl::-webkit-scrollbar{display:none}
+.wi{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:1.3rem;opacity:.25;font-variant-numeric:tabular-nums}
+.wp{display:flex;align-items:center;justify-content:center;gap:.2rem;font-size:1.3rem}
+.times>div{flex:1}
+.row .full{flex-basis:100%}
+#dlgbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
+.dlg{background:var(--card);border-radius:16px;padding:1.2rem;max-width:24rem;width:100%;max-height:90vh;overflow:auto}
+.dlg button{display:block;width:100%;margin:.4rem 0;background:var(--bg)}
+.okb{background:var(--acc)!important;color:var(--on)!important;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:.6rem 0}
+.tcard{position:relative;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:14px;padding:.8rem;background:var(--card);min-height:8.5rem;cursor:pointer;display:flex;flex-direction:column;gap:.4rem;text-align:left}
+.dlg .tcard{background:var(--bg)}
+.tcard h3{margin:0;padding-right:2rem;overflow-wrap:anywhere}
+.tcard .sum{flex:1;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .dots{position:absolute;top:.3rem;right:.2rem;background:transparent!important;color:var(--acc);font-weight:700;padding:.4rem .5rem}
+.set.e{grid-template-columns:2rem 1fr 1fr 2.8rem}
+.erow{display:flex;gap:.4rem;align-items:center;margin:.3rem 0}.erow input{flex:1}
+.pickb{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink)!important;font-weight:400}
+.pickb b{font-weight:700}
+.dlg.wide{max-width:34rem}
+.sbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:.4rem 0 .5rem}
+.srow{display:flex;align-items:center;gap:.8rem}
+.srow #clock{flex:1;font-size:1.8rem;text-align:right}
+.acts{display:flex;gap:.5rem;margin-top:.4rem}.acts button{flex:1}
+::placeholder{color:var(--muted);opacity:.65}
+.back{background:var(--acc)!important;color:var(--on)!important;font-weight:700;white-space:nowrap}
+.back::before{content:"← "}
+.set.hd span{text-align:center}
+header button{display:grid;place-items:center}
+header svg{width:1.5rem;height:1.5rem;fill:currentColor}
+.sw6{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;padding:.4rem 0 .8rem}
+.ci{display:flex;flex-direction:column;align-items:center;gap:.3rem;text-align:center}
+.circ{width:3.6rem;height:3.6rem;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:0;font-size:1.4rem;font-weight:700;color:#fff!important;text-shadow:0 0 4px #000}
+.circ.on{outline:3px solid var(--acc);outline-offset:2px}
+#blk{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:calc(1.5rem + env(safe-area-inset-top,0px)) 1.25rem 2rem}
+#blk>div{max-width:30rem;margin:auto;text-align:center}
+#blk button{display:block;width:100%;margin:.5rem 0}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:1rem 0}
+#blk .mgrid button{margin:0}
+.mg{height:6.5rem;border-radius:16px;border:0;transition:transform .1s,filter .1s}
+.mg.lit{filter:brightness(1.9);transform:scale(.95)}
+section .bar{background:var(--bg)}
+.acts{flex-wrap:wrap}.acts button{min-width:7rem}
+.acts .dl{background:transparent!important;border:2px solid #e0483e;color:#e0483e!important}
+</style><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15132b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Level Up">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+</head><body><header><button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="2.4" rx="1.2"/><rect x="3" y="10.8" width="18" height="2.4" rx="1.2"/><rect x="3" y="16.6" width="18" height="2.4" rx="1.2"/></svg></button><button id="cog" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button></header>
+<div id="veil" hidden></div>
+<aside id="drawer" aria-label="Menu"><nav><button id="t-home">Główna</button><button id="t-plan">Edycja planu</button><button id="t-tpl">Treningi</button><button id="t-hist">Historia</button><button id="t-stats">Statystyki</button><button id="t-limits">Limity aplikacji</button></nav>
+</aside>
+<div id="sheet" hidden><button id="sclose" aria-label="Zamknij">✕</button><div>
+<h2>Ustawienia</h2>
+<div class="seg"><button id="s-pref">Preferencje</button><button id="s-theme">Motywy</button><button id="s-data">Dane</button></div>
+<div id="pref">
+<section class="cat"><h3>Ogólne</h3>
+<div class="rowo"><span>Język</span><select id="o-lang" aria-label="Język"><option value="pl">Polski</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select></div>
+<div class="rowo"><span>Jednostki</span><select id="o-unit" aria-label="Jednostki"><option value="kg">kg</option><option value="lbs">lbs</option></select></div>
+</section>
+<section class="cat"><h3>Przerwy między seriami</h3>
+<label class="rowo"><span>Dźwięk po zakończeniu przerwy</span><input type="checkbox" class="sw2" id="o-sound"></label>
+<label class="rowo"><span>Wibracja po zakończeniu przerwy</span><input type="checkbox" class="sw2" id="o-vib"></label>
+<div class="rowo"><button id="o-test">Przetestuj</button></div>
+</section>
+<section class="cat"><h3>Przypomnienia</h3>
+<label class="rowo"><span>Przypominaj o aktywnościach</span><input type="checkbox" class="sw2" id="o-remind"></label>
+<div class="rowo"><span>Przypomnij z wyprzedzeniem (min:s)</span><span id="o-lead"></span></div>
+<p id="remnote"></p>
+</section>
+<section class="cat"><h3>Ekran</h3>
+<label class="rowo"><span>Nie wygaszaj ekranu podczas treningu</span><input type="checkbox" class="sw2" id="o-wake"></label>
+<p id="wkmsg"></p>
+</section>
+</div>
+<div id="theme" hidden></div>
+<div id="data" hidden>
+<section><h3>Kopia zapasowa</h3>
+<p>Zapisz dane do pliku albo skopiuj je z pola poniżej, aby nie stracić postępów.</p>
+<button id="bk-save">Zapisz do pliku</button><button id="bk-show">Pokaż dane do skopiowania</button>
+<label class="file">Wczytaj z pliku<input id="bk-file" type="file" accept=".json,application/json,text/plain"></label>
+<textarea id="bk" aria-label="Dane aplikacji" placeholder="Tu pojawią się dane lub wklej kopię, aby ją wczytać"></textarea>
+<button id="bk-load">Wczytaj z pola (zastąpi obecne dane)</button>
+</section><section><h3>Wyczyść dane</h3>
+<p>Usunie wszystkie plany, treningi, historię i XP. Aby potwierdzić, wpisz słowo „plan”.</p>
+<input id="wipe" aria-label="Potwierdzenie" autocomplete="off" placeholder="plan"><button id="wipego" class="danger" disabled>Usuń wszystko</button>
+</section></div>
+<p id="smsg"></p>
+</div></div>
+<main>
+<h1 id="lvl"></h1>
+<div class="bar"><div id="fill"></div></div>
+<p id="xpl"></p>
+<div id="home">
+<div class="line" id="line"><div class="dayl" id="day"></div></div>
+<div class="cal" id="cal"></div>
+<h2 id="date"></h2>
+<ul id="list"></ul>
+<div id="upc"></div>
+</div>
+<div id="plan" hidden>
+<div class="cal" id="cal2"></div>
+<h2 id="date2"></h2>
+<div class="line"><div class="dayl" id="day2"></div></div>
+<ul id="edit"></ul>
+<h3>Dodaj do planu</h3>
+<form id="f" class="row">
+<div id="what" class="full"></div>
+<input id="in" class="wide" aria-label="Nazwa aktywności" placeholder="Nazwa aktywności" maxlength="80">
+<select id="rep" aria-label="Kiedy"><option value="once">Tylko w wybranym dniu</option><option value="all">Codziennie</option><option value="work">Od poniedziałku do piątku</option><option value="end">Tylko weekendy</option><option value="pick">Wybrane dni tygodnia</option></select>
+<div id="days" hidden></div>
+<div class="times"><div><b>Od</b><div class="wp" id="wfrom"></div><input id="from" type="hidden" value="08:00"></div><div><b>Do</b><div class="wp" id="wto"></div><input id="to" type="hidden" value="09:00"></div></div>
+<select id="kind" aria-label="Rodzaj"><option value="task">Do odhaczenia</option><option value="info">Bez odhaczania (dojazd, korepetycje, czas wolny)</option><option value="event">Wydarzenie (test, sprawdzian, spotkanie)</option></select>
+<div id="remw" class="full"></div>
+<label class="rowo full"><span>Powiadamiaj o tej aktywności</span><input type="checkbox" class="sw2" id="nf" checked></label>
+<button>Dodaj</button></form>
+</div>
+<div id="tpl" hidden>
+<div id="ses"></div><div id="manage">
+<form id="nt"><input id="tn" aria-label="Nazwa treningu" placeholder="np. Trening 1" maxlength="40" required><button>Utwórz</button></form>
+<div id="tpls"></div></div>
+</div>
+<div id="limits" hidden></div>
+<div id="stats" hidden></div>
+<div id="hist" hidden></div>
+<p id="msg"></p>
+</main><script>
+window.addEventListener('error',e=>{let b=document.getElementById('err');if(!b){b=document.createElement('pre');b.id='err';b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;margin:0;padding:.6rem;background:#e0483e;color:#fff;font:12px monospace;white-space:pre-wrap';document.body.append(b)}b.textContent='Błąd: '+e.message+' (linia '+e.lineno+')'});
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(...n){this.textContent='';this.append(...n)};
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const date=k=>{const p=k.split('-');return new Date(+p[0],p[1]-1,+p[2],12)};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let s={xp:0,days:{},items:[{t:'Nie przekraczam limitu na social media'}],tpl:[]},tab='home',sel=key(new Date());
+try{s=JSON.parse(localStorage.getItem('lvlup'))||s}catch(e){}
+if(!s.items){s.items=[...(s.day||[]),...(s.gym||[]).map(i=>({...i,v:20}))];for(const i of s.items)if(i.w!=null)i.wd=[i.w];delete s.day;delete s.gym}
+s.tpl=s.tpl||[];s.ses=s.ses||{};
+s.tpl.forEach(t=>t.ex.forEach(e=>{if(!e.sets){e.sets=Array.from({length:Math.max(1,+e.s||1)},()=>({kg:'',r:e.r}));e.rest=120;delete e.s;delete e.r}}));
+s.opt=Object.assign({sound:true,vib:true,wake:false,lang:'pl',unit:'kg',mode:'auto',color:'indigo',remind:true,lead:300,guard:true},s.opt||{});s.pr=s.pr||{};s.lim=s.lim||[];s.unl=s.unl||{d:'',n:0};
+const loc=()=>({pl:'pl',en:'en-GB',es:'es',fr:'fr'}[s.opt.lang]||'pl');
+const lbs=()=>s.opt.unit==='lbs',U=()=>lbs()?'lbs':'kg';
+const toU=v=>{v=+v;if(!isFinite(v))return '';return lbs()?Math.round(v*22.0462)/10:Math.round(v*100)/100};
+const fromU=v=>v===''||v==null?'':lbs()?Math.round(v/2.20462*1000)/1000:+v;
+const DS=`Główna|Home|Inicio|Accueil
+Edycja planu|Edit plan|Editar plan|Modifier le plan
+Treningi|Workouts|Entrenamientos|Entraînements
+Historia|History|Historial|Historique
+Statystyki|Statistics|Estadísticas|Statistiques
+Ustawienia|Settings|Ajustes|Réglages
+Zamknij|Close|Cerrar|Fermer
+Preferencje|Preferences|Preferencias|Préférences
+Dane|Data|Datos|Données
+Ogólne|General|General|Général
+Język|Language|Idioma|Langue
+Jednostki|Units|Unidades|Unités
+Przerwy między seriami|Rest between sets|Descanso entre series|Repos entre les séries
+Dźwięk po zakończeniu przerwy|Sound when rest ends|Sonido al terminar el descanso|Son à la fin du repos
+Wibracja po zakończeniu przerwy|Vibration when rest ends|Vibración al terminar el descanso|Vibration à la fin du repos
+Przetestuj|Test|Probar|Tester
+Ekran|Screen|Pantalla|Écran
+Nie wygaszaj ekranu podczas treningu|Keep the screen on during workouts|Mantener la pantalla encendida al entrenar|Garder l'écran allumé pendant l'entraînement
+Nie wygaszaj ekranu|Keep the screen on|Mantener la pantalla encendida|Garder l'écran allumé
+Kopia zapasowa|Backup|Copia de seguridad|Sauvegarde
+Zapisz dane do pliku albo skopiuj je z pola poniżej, aby nie stracić postępów.|Save your data to a file or copy it from the box below so you don't lose your progress.|Guarda tus datos en un archivo o cópialos del campo de abajo para no perder tu progreso.|Enregistrez vos données dans un fichier ou copiez-les depuis le champ ci-dessous pour ne pas perdre votre progression.
+Zapisz do pliku|Save to file|Guardar en archivo|Enregistrer dans un fichier
+Pokaż dane do skopiowania|Show data to copy|Mostrar datos para copiar|Afficher les données à copier
+Wczytaj z pliku|Load from file|Cargar desde archivo|Charger depuis un fichier
+Dane aplikacji|App data|Datos de la app|Données de l'application
+Tu pojawią się dane lub wklej kopię, aby ją wczytać|Your data will appear here, or paste a backup to load it|Aquí aparecerán tus datos, o pega una copia para cargarla|Vos données apparaîtront ici, ou collez une sauvegarde pour la charger
+Wczytaj z pola (zastąpi obecne dane)|Load from box (replaces current data)|Cargar del campo (sustituye los datos actuales)|Charger depuis le champ (remplace les données actuelles)
+Wyczyść dane|Clear data|Borrar datos|Effacer les données
+Usunie wszystkie plany, treningi, historię i XP. Aby potwierdzić, wpisz słowo „plan”.|Deletes all plans, workouts, history and XP. To confirm, type the word “plan”.|Borrará todos los planes, entrenamientos, historial y XP. Para confirmar, escribe la palabra «plan».|Supprime tous les plans, entraînements, l'historique et l'XP. Pour confirmer, saisissez le mot « plan ».
+Potwierdzenie|Confirmation|Confirmación|Confirmation
+Usuń wszystko|Delete everything|Borrar todo|Tout supprimer
+Dodaj do planu|Add to plan|Añadir al plan|Ajouter au plan
+Co dodać|What to add|Qué añadir|Quoi ajouter
+Aktywność|Activity|Actividad|Activité
+Nazwa aktywności|Activity name|Nombre de la actividad|Nom de l'activité
+Kiedy|When|Cuándo|Quand
+Tylko w wybranym dniu|Only on the selected day|Solo el día seleccionado|Uniquement le jour sélectionné
+Codziennie|Every day|Todos los días|Tous les jours
+Od poniedziałku do piątku|Monday to Friday|De lunes a viernes|Du lundi au vendredi
+Tylko weekendy|Weekends only|Solo fines de semana|Week-ends uniquement
+Wybrane dni tygodnia|Selected weekdays|Días de la semana elegidos|Jours choisis
+Od|From|Desde|De
+Do|To|Hasta|À
+Rodzaj|Type|Tipo|Type
+Do odhaczenia|To check off|Para marcar|À cocher
+Bez odhaczania (dojazd, korepetycje, czas wolny)|No check-off (commute, tutoring, free time)|Sin marcar (trayecto, clases particulares, tiempo libre)|Sans case à cocher (trajet, cours particuliers, temps libre)
+Dodaj|Add|Añadir|Ajouter
+Nazwa treningu|Workout name|Nombre del entrenamiento|Nom de l'entraînement
+np. Trening 1|e.g. Workout 1|p. ej. Entrenamiento 1|ex. Entraînement 1
+Utwórz|Create|Crear|Créer
+Nie udało się zapisać postępów.|Couldn't save your progress.|No se pudo guardar tu progreso.|Impossible d'enregistrer votre progression.
+jednorazowo|one-time|una vez|une fois
+codziennie|daily|a diario|tous les jours
+bez godziny|no time set|sin hora|sans heure
+Usuń|Delete|Eliminar|Supprimer
+Nic nie zaplanowano na ten dzień.|Nothing planned for this day.|Nada planificado para este día.|Rien de prévu pour ce jour.
+Trening|Workout|Entrenamiento|Entraînement
+Usuń serię|Delete set|Eliminar serie|Supprimer la série
+Seria wykonana|Set done|Serie hecha|Série terminée
+SERIA|SET|SERIE|SÉRIE
+POPRZEDNIO|PREVIOUS|ANTERIOR|PRÉCÉDENT
+POWT.|REPS|REPS|RÉP.
+Powtórzenia|Reps|Repeticiones|Répétitions
+Powt.|Reps|Rep.|Rép.
+Serie|Sets|Series|Séries
+Dodaj serię|Add set|Añadir serie|Ajouter une série
+Przerwa|Rest|Descanso|Repos
+Koniec przerwy|Rest over|Fin del descanso|Repos terminé
+Wstrzymaj|Pause|Pausar|Pause
+Wznów|Resume|Reanudar|Reprendre
+Rozpocznij trening|Start workout|Empezar entrenamiento|Commencer l'entraînement
+Zakończ|Finish|Terminar|Terminer
+Nie wszystkie serie są odhaczone, więc bez XP.|Not all sets are checked off, so no XP.|No todas las series están marcadas, así que sin XP.|Toutes les séries ne sont pas cochées, donc pas d'XP.
+Trening zrobiony, ale trwał dłużej niż plan. +20 XP|Workout done, but it took longer than planned. +20 XP|Entrenamiento hecho, pero duró más de lo planeado. +20 XP|Entraînement terminé, mais plus long que prévu. +20 XP
+Skończone dużo szybciej niż plan. +20 XP|Finished much faster than planned. +20 XP|Terminado mucho más rápido de lo planeado. +20 XP|Terminé bien plus vite que prévu. +20 XP
+W sam raz z czasem! +30 XP|Right on time! +30 XP|¡Justo a tiempo! +30 XP|Pile dans les temps ! +30 XP
+Odhaczenie pierwszej serii włącza stoper.|Checking off the first set starts the timer.|Marcar la primera serie inicia el cronómetro.|Cocher la première série lance le chronomètre.
+Ten trening możesz rozpocząć w zaplanowanym dniu.|You can start this workout on its planned day.|Puedes empezar este entrenamiento el día planificado.|Vous pouvez commencer cet entraînement le jour prévu.
+Wróć|Back|Volver|Retour
+Ćwiczenie, np. bench press|Exercise, e.g. bench press|Ejercicio, p. ej. press de banca|Exercice, ex. développé couché
+Dodaj ćwiczenie|Add exercise|Añadir ejercicio|Ajouter l'exercice
+Usuń trening (także z planera)|Delete workout (also from the planner)|Eliminar entrenamiento (también del planificador)|Supprimer l'entraînement (aussi du planning)
+Stuknij jeszcze raz, aby usunąć|Tap again to delete|Toca otra vez para eliminar|Touchez encore pour supprimer
+Brak zakończonych treningów.|No completed workouts yet.|Aún no hay entrenamientos completados.|Aucun entraînement terminé.
+ względem poprzedniego treningu| compared with the previous workout| respecto al entrenamiento anterior| par rapport à l'entraînement précédent
+ (pierwszy taki trening)| (first workout of this kind)| (primer entrenamiento de este tipo)| (premier entraînement de ce type)
+Tydzień|Week|Semana|Semaine
+Miesiąc|Month|Mes|Mois
+Liczone do dziś. Nie licząc aktywności bez odhaczania.|Counted up to today. Activities without check-off are not included.|Contado hasta hoy. No incluye actividades sin marcar.|Compté jusqu'à aujourd'hui. Hors activités sans case à cocher.
+Postępy siły|Strength progress|Progreso de fuerza|Progression de force
+Ćwiczenie|Exercise|Ejercicio|Exercice
+Miara|Measure|Medida|Mesure
+Brak ukończonych serii tego ćwiczenia.|No completed sets for this exercise.|No hay series completadas de este ejercicio.|Aucune série terminée pour cet exercice.
+Wykres pojawi się po pierwszym zakończonym treningu.|The chart will appear after your first completed workout.|El gráfico aparecerá tras tu primer entrenamiento completado.|Le graphique apparaîtra après votre premier entraînement terminé.
+Wykres postępów|Progress chart|Gráfico de progreso|Graphique de progression
+Blokada wygaszania nie jest dostępna na tym urządzeniu lub w tej aplikacji.|Screen lock prevention isn't available on this device or in this app.|El bloqueo de apagado de pantalla no está disponible en este dispositivo o app.|Le maintien de l'écran allumé n'est pas disponible sur cet appareil ou dans cette application.
+Włącz dźwięk lub wibrację.|Turn on sound or vibration.|Activa el sonido o la vibración.|Activez le son ou la vibration.
+Skopiuj zawartość pola i zachowaj ją np. w notatkach.|Copy the contents of the box and keep them, e.g. in your notes.|Copia el contenido del campo y guárdalo, p. ej., en tus notas.|Copiez le contenu du champ et conservez-le, par ex. dans vos notes.
+Kopia zapisana.|Backup saved.|Copia guardada.|Sauvegarde enregistrée.
+Anulowano zapis.|Saving cancelled.|Guardado cancelado.|Enregistrement annulé.
+Zapis do pliku jest tu niedostępny. Skopiuj dane z pola poniżej.|Saving to a file isn't available here. Copy the data from the box below.|Aquí no se puede guardar en archivo. Copia los datos del campo de abajo.|L'enregistrement dans un fichier n'est pas disponible ici. Copiez les données du champ ci-dessous.
+Plik wczytany do pola. Stuknij „Wczytaj z pola”, aby zastąpić dane.|File loaded into the box. Tap “Load from box” to replace your data.|Archivo cargado en el campo. Toca «Cargar del campo» para sustituir los datos.|Fichier chargé dans le champ. Touchez « Charger depuis le champ » pour remplacer les données.
+Stuknij jeszcze raz, aby zastąpić dane|Tap again to replace your data|Toca otra vez para sustituir los datos|Touchez encore pour remplacer les données
+To nie wygląda na kopię z tej aplikacji.|This doesn't look like a backup from this app.|Esto no parece una copia de esta app.|Cela ne ressemble pas à une sauvegarde de cette application.
+Wpisz nazwę aktywności.|Enter an activity name.|Escribe el nombre de la actividad.|Saisissez le nom de l'activité.
+Zaznacz przynajmniej jeden dzień.|Select at least one day.|Selecciona al menos un día.|Sélectionnez au moins un jour.
+Nie można dodawać do minionych dni. Wybierz dzisiejszy lub późniejszy.|You can't add to past days. Pick today or a later day.|No se puede añadir a días pasados. Elige hoy o un día posterior.|Impossible d'ajouter à un jour passé. Choisissez aujourd'hui ou plus tard.
+Godzina „do” musi być później niż „od”.|The “to” time must be later than “from”.|La hora «hasta» debe ser posterior a «desde».|L'heure de fin doit être postérieure à l'heure de début.
+Dodano do planu.|Added to the plan.|Añadido al plan.|Ajouté au plan.
+Zatwierdź|Confirm|Confirmar|Valider
+Zmieniono trening|Workout changed|Entrenamiento modificado|Entraînement modifié
+Nowe wyniki|New results|Nuevos resultados|Nouveaux résultats
+W trakcie treningu zmieniono liczbę serii lub przerwy:|During the workout the number of sets or the rest time was changed:|Durante el entrenamiento se cambió el número de series o el descanso:|Pendant l'entraînement, le nombre de séries ou le repos a été modifié :
+Zmieniono też obciążenia lub powtórzenia.|Weights or reps were changed too.|También se cambiaron los pesos o las repeticiones.|Les charges ou les répétitions ont aussi été modifiées.
+Co zrobić z zapisanym treningiem?|What should happen to the saved workout?|¿Qué hacer con el entrenamiento guardado?|Que faire de l'entraînement enregistré ?
+Nadpisz trening|Overwrite workout|Sobrescribir entrenamiento|Écraser l'entraînement
+Zapisz jako nowy|Save as new|Guardar como nuevo|Enregistrer comme nouveau
+Anuluj|Cancel|Cancelar|Annuler
+Aktualizuj|Update|Actualizar|Mettre à jour
+Zapisano jako nowy trening w zakładce Treningi.|Saved as a new workout in the Workouts tab.|Guardado como nuevo entrenamiento en la pestaña Entrenamientos.|Enregistré comme nouvel entraînement dans l'onglet Entraînements.
+Nowe rekordy!|New records!|¡Nuevos récords!|Nouveaux records !
+Rekordy życiowe|Personal records|Récords personales|Records personnels
+Najcięższa seria|Heaviest set|Serie más pesada|Série la plus lourde
+Szacowane 1RM|Estimated 1RM|1RM estimado|1RM estimé
+Objętość ćwiczenia|Exercise volume|Volumen del ejercicio|Volume de l'exercice
+Rekordy pojawią się po pierwszych treningach.|Records will appear after your first workouts.|Los récords aparecerán tras tus primeros entrenamientos.|Les records apparaîtront après vos premiers entraînements.
+Nowy rekord? 💪 Zapisać nowe obciążenia i powtórzenia?|New record? 💪 Save the new weights and reps?|¿Nuevo récord? 💪 ¿Guardar los nuevos pesos y repeticiones?|Nouveau record ? 💪 Enregistrer les nouvelles charges et répétitions ?
+Ktoś tu robi progres! 🔥 Zaktualizować trening?|Someone's making progress! 🔥 Update the workout?|¡Alguien está progresando! 🔥 ¿Actualizar el entrenamiento?|Ça progresse ! 🔥 Mettre à jour l'entraînement ?
+Silniejszy niż ostatnio? 😎 Zapisz nowe wyniki!|Stronger than last time? 😎 Save the new results!|¿Más fuerte que la última vez? 😎 ¡Guarda los nuevos resultados!|Plus fort que la dernière fois ? 😎 Enregistrez les nouveaux résultats !
+Czuję zmianę mocy! 🚀 Aktualizujemy wyniki?|I feel a power-up! 🚀 Update the results?|¡Siento un cambio de fuerza! 🚀 ¿Actualizamos los resultados?|Je sens un regain de force ! 🚀 On met à jour les résultats ?
+Łał, nowy poziom? 🏆 Zapisać wyniki w treningu?|Wow, a new level? 🏆 Save the results in the workout?|¡Vaya, ¿nuevo nivel? 🏆 ¿Guardar los resultados en el entrenamiento?|Waouh, un nouveau niveau ? 🏆 Enregistrer les résultats dans l'entraînement ?
+Rośniemy! 🌱 Zapisać nowe wartości jako standard?|We're growing! 🌱 Save the new values as the standard?|¡Estamos creciendo! 🌱 ¿Guardar los nuevos valores como estándar?|On progresse ! 🌱 Enregistrer les nouvelles valeurs comme référence ?
+Dziś inne liczby niż zwykle 🤔 Zapisać nowe wartości?|Different numbers than usual today 🤔 Save the new values?|Hoy hay números distintos a los habituales 🤔 ¿Guardar los nuevos valores?|Des chiffres différents d'habitude aujourd'hui 🤔 Enregistrer les nouvelles valeurs ?
+Gorszy dzień? Zdarza się 🙂 Zaktualizować wyniki czy zostawić stare?|An off day? It happens 🙂 Update the results or keep the old ones?|¿Un día flojo? Pasa 🙂 ¿Actualizar los resultados o dejar los antiguos?|Un jour sans ? Ça arrive 🙂 Mettre à jour les résultats ou garder les anciens ?
+Wyniki się zmieniły. Zapisujemy czy zostajemy przy starych?|The results changed. Save them or stick with the old ones?|Los resultados cambiaron. ¿Los guardamos o seguimos con los antiguos?|Les résultats ont changé. On les enregistre ou on garde les anciens ?
+Nie zawsze rekord 😉 Chcesz zapisać dzisiejsze wartości?|Not always a record 😉 Want to save today's values?|No siempre es récord 😉 ¿Quieres guardar los valores de hoy?|Pas toujours un record 😉 Voulez-vous enregistrer les valeurs d'aujourd'hui ?
+Wybierz trening lub aktywność|Choose a workout or activity|Elige un entrenamiento o actividad|Choisissez un entraînement ou une activité
+Stuknij, aby wybrać trening lub aktywność|Tap to choose a workout or activity|Toca para elegir un entrenamiento o actividad|Touchez pour choisir un entraînement ou une activité
+Nowa aktywność|New activity|Nueva actividad|Nouvelle activité
+Dowolne zadanie, dojazd, czas wolny|Any task, commute, free time|Cualquier tarea, trayecto, tiempo libre|Toute tâche, trajet, temps libre
+Brak ćwiczeń|No exercises|Sin ejercicios|Aucun exercice
+Edytuj|Edit|Editar|Modifier
+Duplikuj|Duplicate|Duplicar|Dupliquer
+Usuń trening|Delete workout|Eliminar entrenamiento|Supprimer l'entraînement
+Na pewno usunąć ten trening? Zniknie też z planera.|Delete this workout for sure? It will also disappear from the planner.|¿Seguro que quieres eliminar este entrenamiento? También desaparecerá del planificador.|Supprimer cet entraînement ? Il disparaîtra aussi du planning.
+Tak, usuń|Yes, delete|Sí, eliminar|Oui, supprimer
+dzisiaj|today|hoy|aujourd'hui
+wczoraj|yesterday|ayer|hier
+Nazwa ćwiczenia|Exercise name|Nombre del ejercicio|Nom de l'exercice
+Usuń ćwiczenie|Delete exercise|Eliminar ejercicio|Supprimer l'exercice
+W górę|Move up|Subir|Monter
+W dół|Move down|Bajar|Descendre
+Menu treningu|Workout menu|Menú del entrenamiento|Menu de l'entraînement
+Wybierz trening|Choose a workout|Elige un entrenamiento|Choisissez un entraînement
+lub wpisz nazwę aktywności poniżej|or type an activity name below|o escribe el nombre de una actividad abajo|ou saisissez un nom d'activité ci-dessous
+Nie masz jeszcze treningów. Utwórz je w zakładce Treningi.|You don't have any workouts yet. Create them in the Workouts tab.|Aún no tienes entrenamientos. Créalos en la pestaña Entrenamientos.|Vous n'avez pas encore d'entraînements. Créez-en dans l'onglet Entraînements.
+Usuń wybór|Clear selection|Quitar selección|Effacer la sélection
+powt.|reps|rep.|rép.
+Motywy|Themes|Temas|Thèmes
+Tryb|Mode|Modo|Mode
+Automatycznie|Automatic|Automático|Automatique
+Jasny|Light|Claro|Clair
+Ciemny|Dark|Oscuro|Sombre
+Kolorystyka|Color scheme|Colores|Couleurs
+Podstawowy|Basic|Básico|Basique
+Indygo|Indigo|Índigo|Indigo
+Morski|Teal|Turquesa|Turquoise
+Leśny|Forest|Bosque|Forêt
+Zachód|Sunset|Atardecer|Coucher de soleil
+Różowy|Pink|Rosa|Rose
+Limity aplikacji|App limits|Límites de apps|Limites d'applications
+Odwołaj trening|Cancel workout|Cancelar entrenamiento|Annuler l'entraînement
+Odwołać ten trening? Postęp tej sesji zostanie usunięty.|Cancel this workout? This session's progress will be deleted.|¿Cancelar este entrenamiento? Se borrará el progreso de esta sesión.|Annuler cet entraînement ? La progression de cette séance sera supprimée.
+Tak, odwołaj|Yes, cancel it|Sí, cancelar|Oui, annuler
+Wracam do treningu|Back to the workout|Volver al entrenamiento|Retour à l'entraînement
+Trening w toku|Workout in progress|Entrenamiento en curso|Entraînement en cours
+Wstrzymano|Paused|En pausa|En pause
+Wszystkie serie odhaczone|All sets checked off|Todas las series marcadas|Toutes les séries cochées
+Seria|Set|Serie|Série
+Zaczyna się o|Starts at|Empieza a las|Commence à
+Zaczyna się teraz|Starting now|Empieza ahora|Commence maintenant
+Przypomnienia|Reminders|Recordatorios|Rappels
+Przypominaj o aktywnościach|Remind me about activities|Recordarme las actividades|Me rappeler les activités
+Przypomnij z wyprzedzeniem (min:s)|Remind in advance (min:s)|Recordar con antelación (min:s)|Rappeler à l'avance (min:s)
+Przypomnienia działają w zainstalowanej aplikacji na telefonie.|Reminders work in the installed phone app.|Los recordatorios funcionan en la app instalada en el teléfono.|Les rappels fonctionnent dans l'application installée sur le téléphone.
+Dostęp do statystyk użycia|Usage access|Acceso a estadísticas de uso|Accès aux statistiques d'utilisation
+Wyświetlanie nad innymi aplikacjami|Display over other apps|Mostrar sobre otras apps|Affichage par-dessus les autres applications
+Powiadomienia|Notifications|Notificaciones|Notifications
+Przyznaj|Grant|Conceder|Accorder
+Pilnuj limitów|Enforce limits|Aplicar límites|Appliquer les limites
+Dodaj aplikację|Add an app|Añadir app|Ajouter une application
+Zmień limit|Change limit|Cambiar límite|Modifier la limite
+Limity dzienne dla wybranych aplikacji. Po przekroczeniu limitu trzeba wrócić do Level Up i przejść wyzwanie, aby dostać dodatkowy czas.|Daily limits for chosen apps. When a limit is exceeded you must come back to Level Up and pass a challenge to get extra time.|Límites diarios para las apps elegidas. Al superar el límite debes volver a Level Up y superar un reto para obtener tiempo extra.|Limites quotidiennes pour les applications choisies. Une fois la limite dépassée, il faut revenir dans Level Up et relever un défi pour obtenir du temps supplémentaire.
+Ta funkcja działa tylko w zainstalowanej aplikacji na Androidzie. Na iPhonie Apple blokuje takie limity w aplikacjach spoza systemu, użyj tam Czasu przed ekranem.|This feature only works in the installed Android app. On iPhone, Apple blocks such limits for third-party apps, so use Screen Time there.|Esta función solo funciona en la app instalada en Android. En iPhone, Apple bloquea estos límites en apps de terceros; usa Tiempo de uso.|Cette fonction ne marche que dans l'application Android installée. Sur iPhone, Apple bloque ces limites pour les applications tierces ; utilisez Temps d'écran.
+Nie masz jeszcze żadnych limitów.|You don't have any limits yet.|Aún no tienes límites.|Vous n'avez pas encore de limites.
+Szukaj aplikacji|Search apps|Buscar apps|Rechercher une application
+Limit dzienny|Daily limit|Límite diario|Limite quotidienne
+Limit musi wynosić co najmniej 1 minutę.|The limit must be at least 1 minute.|El límite debe ser de al menos 1 minuto.|La limite doit être d'au moins 1 minute.
+Chcę więcej czasu|I want more time|Quiero más tiempo|Je veux plus de temps
+Wracam do planu|Back to my plan|Volver a mi plan|Retour à mon plan
+Zapamiętaj kolejność|Memorize the order|Memoriza el orden|Mémorisez l'ordre
+Teraz Ty!|Your turn!|¡Tu turno!|À vous !
+Pomyłka! Nowa sekwencja…|Mistake! New sequence…|¡Error! Nueva secuencia…|Erreur ! Nouvelle séquence…
+Brawo!|Well done!|¡Bien hecho!|Bravo !
+Wyzwanie: powtórz kolejność kolorów|Challenge: repeat the color sequence|Reto: repite la secuencia de colores|Défi : répétez la séquence de couleurs
+Tak, odblokuj|Yes, unlock|Sí, desbloquear|Oui, débloquer
+Każde kolejne odblokowanie dzisiaj jest trudniejsze i krótsze.|Each further unlock today is harder and shorter.|Cada desbloqueo adicional hoy es más difícil y más corto.|Chaque déblocage supplémentaire aujourd'hui est plus difficile et plus court.
+Wydarzenie (test, sprawdzian, spotkanie)|Event (test, exam, meeting)|Evento (examen, prueba, reunión)|Événement (test, examen, réunion)
+Przypomnij przed rozpoczęciem|Remind me before it starts|Recordar antes de que empiece|Rappeler avant le début
+Przypomnij z wyprzedzeniem|Remind me in advance|Recordar con antelación|Rappeler à l'avance
+Powiadamiaj o tej aktywności|Notify me about this activity|Avisarme de esta actividad|Me notifier pour cette activité
+Tylko w dniu wydarzenia|Only on the day of the event|Solo el día del evento|Seulement le jour de l'événement
+1 dzień wcześniej|1 day before|1 día antes|1 jour avant
+dni|days|días|jours
+Nadchodzące wydarzenia|Upcoming events|Próximos eventos|Événements à venir
+jutro|tomorrow|mañana|demain
+Wydarzenie zaczyna się teraz|The event is starting now|El evento empieza ahora|L'événement commence maintenant
+Wydarzenie jutro,|Event tomorrow,|Evento mañana,|Événement demain,
+Wydarzenie za|Event in|Evento en|Événement dans
+dni,|days,|días,|jours,
+Nd|Sun|Dom|Dim
+Pn|Mon|Lun|Lun
+Wt|Tue|Mar|Mar
+Śr|Wed|Mié|Mer
+Cz|Thu|Jue|Jeu
+Pt|Fri|Vie|Ven
+So|Sat|Sáb|Sam`,D={},LG=['pl','en','es','fr'],DAYS={};
+DS.split('\n').forEach(r=>{const p=r.split('|');D[p[0]]=p.slice(1)});
+['Nd','Pn','Wt','Śr','Cz','Pt','So'].forEach(k=>DAYS[k]=D[k]);
+const R=[
+[/^(\d+) dni wcześniej$/,m=>[`${m[1]} days before`,`${m[1]} días antes`,`${m[1]} jours avant`]],
+[/^za (\d+) dni$/,m=>[`in ${m[1]} days`,`en ${m[1]} días`,`dans ${m[1]} jours`]],
+[/^Dziś: (.+) z (.+)$/,m=>[`Today: ${m[1]} of ${m[2]}`,`Hoy: ${m[1]} de ${m[2]}`,`Aujourd'hui : ${m[1]} sur ${m[2]}`]],
+[/^Limit na (.+) wyczerpany$/,m=>[`Limit for ${m[1]} reached`,`Límite de ${m[1]} agotado`,`Limite de ${m[1]} atteinte`]],
+[/^Dziś spędzono tu (.+)\.$/,m=>[`Today you spent ${m[1]} here.`,`Hoy has pasado ${m[1]} aquí.`,`Aujourd'hui, vous y avez passé ${m[1]}.`]],
+[/^Tyle czasu wystarczyłoby na (\d+) × trening po 45 min\.$/,m=>[`That's enough time for ${m[1]} × 45-min workouts.`,`Es tiempo suficiente para ${m[1]} × entrenamientos de 45 min.`,`C'est assez de temps pour ${m[1]} × entraînements de 45 min.`]],
+[/^Odczekaj (\d+) s$/,m=>[`Wait ${m[1]} s`,`Espera ${m[1]} s`,`Attendez ${m[1]} s`]],
+[/^Przedłużenie o (\d+) min kosztuje (\d+) XP\.$/,m=>[`Extending by ${m[1]} min costs ${m[2]} XP.`,`Ampliar ${m[1]} min cuesta ${m[2]} XP.`,`Prolonger de ${m[1]} min coûte ${m[2]} XP.`]],
+[/^(\d+) dni temu$/,m=>[`${m[1]} days ago`,`hace ${m[1]} días`,`il y a ${m[1]} jours`]],
+[/^(.*): serie (\d+) → (\d+)$/,m=>[`${m[1]}: sets ${m[2]} → ${m[3]}`,`${m[1]}: series ${m[2]} → ${m[3]}`,`${m[1]} : séries ${m[2]} → ${m[3]}`]],
+[/^(.*): przerwa (\S+) → (\S+)$/,m=>[`${m[1]}: rest ${m[2]} → ${m[3]}`,`${m[1]}: descanso ${m[2]} → ${m[3]}`,`${m[1]} : repos ${m[2]} → ${m[3]}`]],
+[/^Zmiany: (.*)$/,m=>[`Changes: ${m[1]}`,`Cambios: ${m[1]}`,`Changements : ${m[1]}`]],
+[/^Poziom (\d+)$/,m=>[`Level ${m[1]}`,`Nivel ${m[1]}`,`Niveau ${m[1]}`]],
+[/^(\d+)\/100 XP do kolejnego poziomu\. Seria dni: (\d+) 🔥$/,m=>[`${m[1]}/100 XP to the next level. Streak: ${m[2]} 🔥`,`${m[1]}/100 XP para el siguiente nivel. Racha: ${m[2]} 🔥`,`${m[1]}/100 XP avant le prochain niveau. Série : ${m[2]} 🔥`]],
+[/^Trening: (.*)$/,m=>[`Workout: ${m[1]}`,`Entrenamiento: ${m[1]}`,`Entraînement : ${m[1]}`]],
+[/^(.*), zrobione (\d+) z (\d+)$/,m=>[`${m[1]}, ${m[2]} of ${m[3]} done`,`${m[1]}, ${m[2]} de ${m[3]} hechas`,`${m[1]}, ${m[2]} sur ${m[3]} faites`]],
+[/^Plan: (\d+) min$/,m=>[`Plan: ${m[1]} min`,`Plan: ${m[1]} min`,`Prévu : ${m[1]} min`]],
+[/^(.*): (\d+) × (\S+)(?: po (\S+) (kg|lbs))?$/,m=>{const t=`${m[1]}: ${m[2]} × ${m[3]}${m[4]?' @ '+m[4]+' '+m[5]:''}`;return[t,t,t]}],
+[/^Objętość razem: (.+) (kg|lbs)$/,m=>[`Total volume: ${m[1]} ${m[2]}`,`Volumen total: ${m[1]} ${m[2]}`,`Volume total : ${m[1]} ${m[2]}`]],
+[/^objętość (.+) (kg|lbs)$/,m=>[`volume ${m[1]} ${m[2]}`,`volumen ${m[1]} ${m[2]}`,`volume ${m[1]} ${m[2]}`]],
+[/^(.*): brak ukończonych serii$/,m=>[`${m[1]}: no completed sets`,`${m[1]}: sin series completadas`,`${m[1]} : aucune série terminée`]],
+[/^Wykonanie: (.+)$/,m=>[`Completion: ${m[1]}`,`Cumplimiento: ${m[1]}`,`Réalisation : ${m[1]}`]],
+[/^Zadania: (\d+) z (\d+) \((.+)\)$/,m=>[`Tasks: ${m[1]} of ${m[2]} (${m[3]})`,`Tareas: ${m[1]} de ${m[2]} (${m[3]})`,`Tâches : ${m[1]} sur ${m[2]} (${m[3]})`]],
+[/^Treningi: (\d+) z (\d+) \((.+)\)$/,m=>[`Workouts: ${m[1]} of ${m[2]} (${m[3]})`,`Entrenamientos: ${m[1]} de ${m[2]} (${m[3]})`,`Entraînements : ${m[1]} sur ${m[2]} (${m[3]})`]],
+[/^XP w tym okresie: (-?\d+)$/,m=>[`XP this period: ${m[1]}`,`XP en este periodo: ${m[1]}`,`XP sur cette période : ${m[1]}`]],
+[/^Najcięższa seria \((kg|lbs)\)$/,m=>[`Heaviest set (${m[1]})`,`Serie más pesada (${m[1]})`,`Série la plus lourde (${m[1]})`]],
+[/^Objętość \((kg|lbs) × powt\.\)$/,m=>[`Volume (${m[1]} × reps)`,`Volumen (${m[1]} × reps)`,`Volume (${m[1]} × rép.)`]],
+[/^Nie wygaszaj ekranu \(niedostępne tutaj\)$/,m=>['Keep the screen on (unavailable here)','Mantener la pantalla encendida (no disponible aquí)',"Garder l'écran allumé (indisponible ici)"]]
+];
+function tr(str){const l=LG.indexOf(s.opt.lang);if(l<=0||typeof str!=='string')return str;
+const m=str.match(/^(\s*)([\s\S]*?)(\s*)$/),c=m[2];if(!c)return str;
+let d=D[c],raw=false,out=null;
+if(!d&&(m[1]||m[3])&&D[str]){d=D[str];raw=true}
+if(d)out=d[l-1];
+else for(const[re,f]of R){const x=c.match(re);if(x){out=f(x)[l-1];break}}
+if(out===null){return str.length<200?str.replace(/[\p{L}]+/gu,w=>DAYS[w]?DAYS[w][l-1]:w):str}
+return raw?out:m[1]+out+m[3]}
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+s.items.forEach((i,n)=>{i.u=i.u||'a'+Date.now()+n;i.f=i.f||key(new Date());i.log=i.log||{};if(i.done){i.log[i.done]=1;delete i.done}
+if(i.h&&!i.e){const[a,b]=i.h.split(':');i.e=hhmm(Math.min(1439,a*60+ +b+(i.dur||30)))}});
+let ac=null,wl=null,wkErr=false,stP='week',stO=0,stEx='',stM='top',rt=0,blk=null;
+const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const LU=()=>(nat()&&Capacitor.Plugins&&Capacitor.Plugins.LevelUp)||null;
+const LN=()=>(nat()&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications)||null;
+const nc=async(m,a)=>{try{const p=LU();return p&&p[m]?await p[m](a||{}):null}catch(e){return null}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function save(){schedSoon();try{localStorage.setItem('lvlup',JSON.stringify(s))}catch(e){$('msg').textContent='Nie udało się zapisać postępów.'}}
+function points(n){const k=key(new Date());s.xp=Math.max(0,s.xp+n);s.days[k]=Math.max(0,(s.days[k]||0)+n)}
+function streak(){const d=new Date();let n=0;if(!s.days[key(d)])d.setDate(d.getDate()-1);while(s.days[key(d)]){n++;d.setDate(d.getDate()-1)}return n}
+const on=(it,k)=>k<(it.d||it.f)||(it.to&&k>it.to)?false:it.d?it.d===k:it.wd?it.wd.includes(date(k).getDay()):true;
+const names=['Nd','Pn','Wt','Śr','Cz','Pt','So'],order=[1,2,3,4,5,6,0];
+$('days').append(...order.map(n=>el('label',{},el('input',{type:'checkbox',value:n}),' '+names[n])));
+const when=it=>it.d?tr('jednorazowo'):!it.wd?tr('codziennie'):order.filter(n=>it.wd.includes(n)).map(n=>names[n]).join(', ');
+const exText=x=>{const a=x.sets[0]||{};return `${x.n}: ${x.sets.length} × ${a.r||'?'}${a.kg?' po '+toU(a.kg)+' '+U():''}, przerwa ${mmss(x.rest*1000)}`};
+const checkable=it=>it.id||(it.kind!=='info'&&it.kind!=='event');
+const isDone=(it,k)=>it.id?!!(s.ses[k+'|'+it.u]||{}).done:!!it.log[k];
+function calendar(today){for(const id of ['cal','cal2'])calIn(id,today)}
+function calIn(id,today){
+const cells=order.map(n=>el('small',{textContent:names[n]}));
+const start=date(today);start.setDate(start.getDate()-(start.getDay()+6)%7-14);
+const end=date(today);end.setDate(end.getDate()+29);
+for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const k=key(d);
+const all=s.items.filter(i=>checkable(i)&&on(i,k)),n=all.filter(i=>isDone(i,k)).length;
+const b=el('button',{textContent:d.getDate(),className:'day'+(all.length&&n===all.length?' full':'')+(s.items.some(i=>i.kind==='event'&&on(i,k))?' ev':''),onclick:()=>{sel=k;draw()}});
+if(all.length&&n<all.length){b.classList.add('prog');b.style.setProperty('--p',n/all.length*100+'%');b.style.setProperty('--c',k<today?'#e0483e':'var(--xp)')}
+b.setAttribute('aria-pressed',k===sel);b.setAttribute('aria-label',`${d.toLocaleDateString(loc(),{day:'numeric',month:'long'})}, zrobione ${n} z ${all.length}`);cells.push(b)}
+$(id).replaceChildren(...cells)}
+const mins=x=>{const[a,b]=x.split(':');return a*60+ +b};
+const title=it=>(it.kind==='event'?'⭐ ':'')+(it.id?(s.tpl.find(t=>t.id===it.id)||{}).name||'Trening':it.t);
+let open=null,pickId='',edId=null,remSec=300,remDays=1;
+function row(it){
+const today=key(new Date()),done=isDone(it,sel);
+let head;
+if(it.id)head=el('button',{textContent:(done?'✓ ':'▶ ')+title(it),onclick:()=>{open={u:it.u,k:sel};tab='tpl';draw()}});
+else if(checkable(it)){const c=el('input',{type:'checkbox',checked:done,disabled:sel!==today});c.onchange=()=>{if(c.checked)it.log[sel]=1;else delete it.log[sel];points(c.checked?10:-10);save();draw()};head=el('span',{},c,' '+it.t)}
+else head=el('span',{textContent:it.t});
+return el('li',{className:done?'done':''},el(it.id?'div':'label',{style:'flex:1'},head,el('small',{className:'ex',textContent:it.h?`${it.h}–${it.e}`:'bez godziny'})))}
+function editRow(it){
+const del=el('button',{textContent:'✕',onclick:()=>{const y=new Date();y.setDate(y.getDate()-1);if(it.d&&it.d>=key(y))s.items.splice(s.items.indexOf(it),1);else it.to=key(y);save();draw()}});del.setAttribute('aria-label','Usuń');
+return el('li',{},el('span',{style:'flex:1;padding:.6rem 0'},title(it),el('small',{className:'ex',textContent:`${it.h||'?'}–${it.e||'?'}, ${when(it)}${it.rem?' · 🔔 '+mmss(it.rem*1000):''}${it.rd?' · 📅 −'+it.rd:''}${it.nf===false?' · 🔕':''}`})),del)}
+function timeline(items){for(const id of ['day','day2'])dayInto(id,items)}
+function dayInto(id,items){
+const ends=[],kids=[];
+for(let n=0;n<24;n+=2)kids.push(el('small',{textContent:n+':00',style:`left:${n/24*100}%`}));
+for(const it of items.filter(i=>i.h).sort((a,b)=>mins(a.h)-mins(b.h))){
+const from=mins(it.h),len=Math.max(5,mins(it.e)-from);let l=ends.findIndex(e=>e<=from);if(l<0)l=ends.length;ends[l]=from+len;
+kids.push(el('div',{className:'blk'+(it.kind==='event'?' ev':checkable(it)?'':' free'),textContent:title(it),title:`${it.h}–${it.e}`,style:`left:${from/14.4}%;width:${len/14.4}%;top:${24+l*36}px`}))}
+if(sel===key(new Date()))kids.push(el('div',{className:'now'}));
+$(id).style.height=28+Math.max(1,ends.length)*36+'px';$(id).replaceChildren(...kids);tick()}
+const spent=x=>x.ms+(x.from?Date.now()-x.from:0);
+const clock=ms=>new Date(ms).toISOString().slice(11,19);
+const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function tick(){restCheck();const d=new Date();document.querySelectorAll('.now').forEach(n=>n.style.left=(d.getHours()*60+d.getMinutes())/14.4+'%');
+document.querySelectorAll('.rb').forEach(b=>b.upd&&b.upd());
+if(open&&$('clock'))$('clock').textContent=clock(spent(s.ses[open.k+'|'+open.u]||{ms:0}))}
+const vol=e=>e.sets.filter(z=>z.done).reduce((a,z)=>a+(+z.kg||0)*(+z.r||0),0);
+const finished=()=>Object.values(s.ses).filter(v=>v.end&&v.sx).sort((a,b)=>b.at-a.at);
+function wheel(n,val,step,onc,dis){
+const RH=40,cnt=Math.ceil(n/step),box=el('div',{className:'wheel'}),list=el('div',{className:'wl'});
+for(let r=0;r<3*cnt;r++)list.append(el('div',{className:'wi',textContent:String((r%cnt)*step).padStart(2,'0')}));
+box.append(list);if(dis){box.style.pointerEvents='none';box.style.opacity=.5}
+let cur=Math.round(val/step)%cnt,lo=0,hi=-1,tm=0;
+const vis=()=>{const c=Math.round(list.scrollTop/RH);for(let i=lo;i<=hi;i++){const e=list.children[i];if(e){e.style.opacity='';e.style.fontWeight='';e.style.transform=''}}
+lo=Math.max(0,c-3);hi=Math.min(3*cnt-1,c+3);for(let i=lo;i<=hi;i++){const d=Math.abs(i-list.scrollTop/RH),e=list.children[i];if(e){e.style.opacity=Math.max(.2,1-d*.35);e.style.fontWeight=d<.5?'700':'400';e.style.transform=`scale(${Math.max(.8,1-d*.07)})`}}};
+const jump=()=>{list.style.scrollSnapType='none';list.scrollTop=(cnt+cur)*RH;requestAnimationFrame(()=>{list.style.scrollSnapType='';vis()})};
+list.addEventListener('scroll',()=>{vis();clearTimeout(tm);tm=setTimeout(()=>{const idx=Math.round(list.scrollTop/RH),v=idx%cnt;if(v!==cur){cur=v;onc(v*step)}if(idx<cnt||idx>=2*cnt)jump()},140)},{passive:true});
+new ResizeObserver(()=>{if(box.offsetHeight&&!box._i){box._i=1;jump()}}).observe(box);
+return box}
+function restWheel(sec,onc,dis){let m=Math.floor(sec/60),sc=sec%60;const set=()=>onc(m*60+sc);
+return el('div',{className:'wp'},wheel(60,m,1,v=>{m=v;set()},dis),el('b',{textContent:':'}),wheel(60,sc,5,v=>{sc=v;set()},dis))}
+function restPicker(get,set,dis){
+const b=el('button',{type:'button',textContent:'⏱ '+mmss(get()*1000),disabled:dis}),box=el('div',{hidden:true});
+b.onclick=()=>{if(!box.hidden){box.hidden=true;return}let pend=get();
+const ok=el('button',{type:'button',className:'okb',textContent:'Zatwierdź',onclick:()=>{set(pend);b.textContent='⏱ '+mmss(pend*1000);box.hidden=true}});
+box.replaceChildren(restWheel(pend,v=>{pend=v},dis),ok);box.hidden=false};
+return el('span',{style:'display:inline-flex;flex-direction:column;gap:.4rem;align-items:flex-start'},b,box)}
+function dayPicker(get,set){const lab=v=>v===0?'Tylko w dniu wydarzenia':v===1?'1 dzień wcześniej':`${v} dni wcześniej`;
+const sp=el('span',{textContent:lab(get())}),b=el('button',{type:'button'},'📅 ',sp),box=el('div',{hidden:true});
+b.onclick=()=>{if(!box.hidden){box.hidden=true;return}let pend=get();
+const ok=el('button',{type:'button',className:'okb',textContent:'Zatwierdź',onclick:()=>{set(pend);sp.textContent=lab(pend);box.hidden=true}});
+box.replaceChildren(el('div',{className:'wp'},wheel(31,pend,1,v=>{pend=v}),el('b',{textContent:'dni'})),ok);box.hidden=false};
+return el('span',{style:'display:inline-flex;flex-direction:column;gap:.4rem;align-items:flex-start'},b,box)}
+function timeW(box,hid,h0){let hr=h0,mi=0;const set=()=>hid.value=hhmm(hr*60+mi);set();box.append(wheel(24,hr,1,v=>{hr=v;set()}),el('b',{textContent:':'}),wheel(60,mi,1,v=>{mi=v;set()}))}
+const PRL={w:'Najcięższa seria',e:'Szacowane 1RM',v:'Objętość ćwiczenia'};
+const prVal=p=>p.t==='w'?`${toU(p.kg)} ${U()} × ${p.r}`:`${toU(p.v)} ${U()}`;
+const prLine=p=>el('p',{},'🏆 '+p.n+' ',el('small',{className:'ex',textContent:PRL[p.t]}),' '+prVal(p));
+function updatePR(x){const out=[];for(const ex of x.sx){const d=ex.sets.filter(z=>z.done&&+z.kg>0&&+z.r>0);if(!d.length)continue;
+let bw=d[0];for(const z of d)if(+z.kg>+bw.kg||(+z.kg===+bw.kg&&+z.r>+bw.r))bw=z;
+const e1=Math.round(Math.max(...d.map(z=>+z.kg*(1+ +z.r/30)))*10)/10,vv=Math.round(vol(ex)*10)/10,c=s.pr[ex.n];
+if(!c){s.pr[ex.n]={w:{kg:+bw.kg,r:+bw.r,k:x.k},e:{v:e1,k:x.k},v:{v:vv,k:x.k}};continue}
+if(+bw.kg>c.w.kg||(+bw.kg===c.w.kg&&+bw.r>c.w.r)){c.w={kg:+bw.kg,r:+bw.r,k:x.k};out.push({n:ex.n,t:'w',kg:+bw.kg,r:+bw.r})}
+if(e1>c.e.v){c.e={v:e1,k:x.k};out.push({n:ex.n,t:'e',v:e1})}
+if(vv>c.v.v){c.v={v:vv,k:x.k};out.push({n:ex.n,t:'v',v:vv})}}
+return out}
+function prCard(){const ns=Object.keys(s.pr);return el('section',{},el('h3',{textContent:'Rekordy życiowe'}),...(ns.length?ns.map(n=>{const c=s.pr[n];
+return el('p',{},n,el('br'),el('small',{className:'ex',textContent:'Najcięższa seria'}),` ${toU(c.w.kg)} ${U()} × ${c.w.r}`,el('br'),el('small',{className:'ex',textContent:'Szacowane 1RM'}),` ${toU(c.e.v)} ${U()}`,el('br'),el('small',{className:'ex',textContent:'Objętość ćwiczenia'}),` ${toU(c.v.v)} ${U()}`)}):[el('p',{textContent:'Rekordy pojawią się po pierwszych treningach.'})]))}
+function ask(title,lines,btns){const bg=el('div',{id:'dlgbg'});
+bg.append(el('div',{className:'dlg'},el('h3',{textContent:title}),...lines.map(l=>el('p',{textContent:l})),...btns.map(b=>el('button',{textContent:b.t,className:b.c||'',onclick:()=>{bg.remove();if(b.f)b.f()}}))));document.body.append(bg)}
+const PHR={up:['Nowy rekord? 💪 Zapisać nowe obciążenia i powtórzenia?','Ktoś tu robi progres! 🔥 Zaktualizować trening?','Silniejszy niż ostatnio? 😎 Zapisz nowe wyniki!','Czuję zmianę mocy! 🚀 Aktualizujemy wyniki?','Łał, nowy poziom? 🏆 Zapisać wyniki w treningu?','Rośniemy! 🌱 Zapisać nowe wartości jako standard?'],
+dn:['Dziś inne liczby niż zwykle 🤔 Zapisać nowe wartości?','Gorszy dzień? Zdarza się 🙂 Zaktualizować wyniki czy zostawić stare?','Wyniki się zmieniły. Zapisujemy czy zostajemy przy starych?','Nie zawsze rekord 😉 Chcesz zapisać dzisiejsze wartości?']};
+function askChanges(x,t){const st=[],vc=[];let cur=0,base=0;
+for(const ex of x.sx){if(!ex.b)continue;
+if(ex.sets.length!==ex.b.sets.length)st.push(`${ex.n}: serie ${ex.b.sets.length} → ${ex.sets.length}`);
+if((+ex.rest||0)!==(+ex.b.rest||0))st.push(`${ex.n}: przerwa ${mmss(ex.b.rest*1000)} → ${mmss(ex.rest*1000)}`);
+let ch=false;ex.sets.forEach((z,i)=>{const b=ex.b.sets[i];if(!b)return;if((+z.kg||0)!==(+b.kg||0)||(+z.r||0)!==(+b.r||0))ch=true;cur+=(+z.kg||0)*(+z.r||0);base+=(+b.kg||0)*(+b.r||0)});if(ch)vc.push(ex.n)}
+if(!st.length&&!vc.length)return;
+const copy=ex=>({n:ex.n,rest:ex.rest,sets:ex.sets.map(z=>({kg:z.kg,r:z.r}))});
+const apply=()=>{for(const ex of x.sx){const te=t.ex.find(e=>e.n===ex.n);if(te){const c=copy(ex);te.rest=c.rest;te.sets=c.sets}}save();draw()};
+if(st.length)ask('Zmieniono trening',['W trakcie treningu zmieniono liczbę serii lub przerwy:',...st,...(vc.length?['Zmieniono też obciążenia lub powtórzenia.']:[]),'Co zrobić z zapisanym treningiem?'],
+[{t:'Nadpisz trening',c:'okb',f:apply},{t:'Zapisz jako nowy',f:()=>{s.tpl.push({id:String(Date.now()),name:t.name+' (2)',ex:x.sx.map(copy)});save();draw();$('msg').textContent='Zapisano jako nowy trening w zakładce Treningi.'}},{t:'Anuluj'}]);
+else{const p=PHR[cur>base?'up':'dn'];ask('Nowe wyniki',[p[Math.floor(Math.random()*p.length)],'Zmiany: '+vc.join(', ')],[{t:'Aktualizuj',c:'okb',f:apply},{t:'Anuluj'}])}}
+const PAL={dark:{basic:['#121212','#1e1e1e','#ececec','#a0a0a0','#8ab4f8','#121212'],indigo:['#15132b','#221f42','#f1efff','#aaa6cc','#9b87ff','#15132b'],teal:['#0b1d20','#133137','#e6f7f5','#8fb5b4','#4fd1c5','#0b1d20'],green:['#0e1d13','#18321f','#e8f6ec','#93b59c','#6fcf8f','#0e1d13'],orange:['#231510','#38211a','#fdeee6','#c4a393','#ff9966','#231510'],pink:['#240f1a','#3b1a2c','#fdecf4','#c9a0b5','#ff7eb6','#240f1a']},
+light:{basic:['#ffffff','#f0f2f5','#1c1c1e','#5c6169','#1a73e8','#ffffff'],indigo:['#eef1fb','#ffffff','#1c1b3a','#5d5c7a','#5b3df5','#ffffff'],teal:['#e8f6f5','#ffffff','#0f2a2c','#4a6b6e','#0b8f87','#ffffff'],green:['#ecf6ee','#ffffff','#10261a','#4b6a56','#2e8b4e','#ffffff'],orange:['#fff1e6','#ffffff','#2d1a0f','#7a5c48','#e8590c','#ffffff'],pink:['#fdeef4','#ffffff','#2d1020','#7a4e63','#d6336c','#ffffff']}};
+const COLS=['basic','indigo','teal','green','orange','pink'],CNAME={basic:'Podstawowy',indigo:'Indygo',teal:'Morski',green:'Leśny',orange:'Zachód',pink:'Różowy'};
+const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+const isDark=()=>s.opt.mode==='dark'||(s.opt.mode!=='light'&&!!mq&&mq.matches);
+function applyTheme(){const d=isDark(),p=PAL[d?'dark':'light'][s.opt.color]||PAL.dark.indigo,r=document.documentElement.style;
+['--bg','--card','--ink','--muted','--acc','--on'].forEach((k,i)=>r.setProperty(k,p[i]));r.colorScheme=d?'dark':'light';
+const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p[0];nc('setBars',{color:p[0],light:!d})}
+if(mq&&mq.addEventListener)mq.addEventListener('change',()=>{if(s.opt.mode==='auto'){applyTheme();renderTheme()}});
+function renderTheme(){const d=isDark();
+$('theme').replaceChildren(
+el('section',{className:'cat'},el('h3',{textContent:'Tryb'}),el('div',{className:'seg'},...[['auto','Automatycznie'],['light','Jasny'],['dark','Ciemny']].map(([v,t])=>{const b=el('button',{type:'button',textContent:t,onclick:()=>{s.opt.mode=v;save();applyTheme();renderTheme()}});b.setAttribute('aria-pressed',s.opt.mode===v);return b}))),
+el('section',{className:'cat'},el('h3',{textContent:'Kolorystyka'}),el('div',{className:'sw6'},...COLS.map(c=>{const p=PAL[d?'dark':'light'][c],b=el('button',{type:'button',className:'circ'+(s.opt.color===c?' on':''),textContent:s.opt.color===c?'✓':'',onclick:()=>{s.opt.color=c;save();applyTheme();renderTheme()}});
+b.style.background=`linear-gradient(90deg,${p[0]} 50%,${p[4]} 50%)`;b.setAttribute('aria-label',CNAME[c]);return el('div',{className:'ci'},b,el('small',{textContent:CNAME[c]}))}))))}
+const fmtDur=sec=>{const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h?`${h} h ${m} min`:`${m} min`};
+function syncNotif(){if(!LU())return;let run=null;
+for(const[id,v]of Object.entries(s.ses))if(v.sx&&!v.end&&(v.from||v.ms>0)&&(!run||(v.from&&!run.v.from)))run={id,v};
+if(!run){nc('workoutNotifStop');return}
+const v=run.v;let text='';
+for(const ex of v.sx){const i=ex.sets.findIndex(z=>!z.done);if(i>=0){text=`${ex.n}: ${tr('Seria')} ${i+1}/${ex.sets.length}`;break}}
+if(!text)text=tr('Wszystkie serie odhaczone');
+nc('workoutNotif',{title:tr(v.from?'Trening w toku':'Wstrzymano')+': '+(v.tn||''),text,running:!!v.from,elapsed:spent(v)})}
+function schedSoon(){clearTimeout(rt);if(LN()&&s.opt.remind)rt=setTimeout(scheduleReminders,1500)}
+async function scheduleReminders(){const ln=LN();if(!ln||!s.opt.remind)return;
+try{const p=await ln.getPending();const old=((p&&p.notifications)||[]).filter(n=>n.id!==9001);if(old.length)await ln.cancel({notifications:old.map(n=>({id:n.id}))});
+const list=[],now=Date.now();
+for(let d=0;d<40;d++){const dt=new Date();dt.setDate(dt.getDate()+d);const k=key(dt);
+for(const it of s.items){if(!it.h||it.nf===false||!on(it,k))continue;const ev=it.kind==='event';if(d>=14&&!ev)continue;
+const[hh,mm]=it.h.split(':'),start=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),+hh,+mm).getTime(),lead=(it.rem!=null?it.rem:s.opt.lead||0)*1000,nm=title(it);
+if(start>now)list.push({at:start,title:nm,body:tr(ev?'Wydarzenie zaczyna się teraz':'Zaczyna się teraz')});
+if(lead>0&&start-lead>now)list.push({at:start-lead,title:nm,body:`${tr('Zaczyna się o')} ${it.h}`});
+if(ev&&it.rd>0){const a=start-it.rd*864e5;if(a>now)list.push({at:a,title:nm,body:it.rd===1?`${tr('Wydarzenie jutro,')} ${it.h}`:`${tr('Wydarzenie za')} ${it.rd} ${tr('dni,')} ${it.h}`})}}}
+list.sort((a,b)=>a.at-b.at);
+const out=list.slice(0,300).map((n,i)=>({id:i+1,title:n.title,body:n.body,schedule:{at:new Date(n.at),allowWhileIdle:true}}));
+if(out.length)await ln.schedule({notifications:out})}catch(e){}}
+async function restNote(at,name){const ln=LN();if(!ln||!(s.opt.sound||s.opt.vib))return;
+try{await ln.createChannel({id:'rest',name:'Koniec przerwy',importance:4,vibration:true});await ln.schedule({notifications:[{id:9001,title:tr('Koniec przerwy'),body:name,channelId:'rest',schedule:{at:new Date(at),allowWhileIdle:true}}]})}catch(e){}}
+async function restCancel(){const ln=LN();if(ln)try{await ln.cancel({notifications:[{id:9001}]})}catch(e){}}
+async function remindToggle(){const ln=LN();if(!ln)return;
+if(s.opt.remind){try{await ln.requestPermissions()}catch(e){}schedSoon()}
+else try{const p=await ln.getPending();if(p&&p.notifications&&p.notifications.length)await ln.cancel({notifications:p.notifications.map(n=>({id:n.id}))})}catch(e){}}
+function pushLimits(){nc('setLimits',{limits:s.lim.map(l=>({pkg:l.pkg,label:l.label,sec:l.sec})),enabled:!!s.opt.guard})}
+async function checkPending(){const r=await nc('takePending');if(r&&r.pkg)showBlock(r.pkg)}
+function setLim(a,sec){const i=s.lim.findIndex(x=>x.pkg===a.pkg);if(i>=0)s.lim[i].sec=sec;else s.lim.push({pkg:a.pkg,label:a.label,sec});save();pushLimits();draw()}
+function limitDlg(init,cb){let h0=Math.floor(init/3600),m0=Math.floor(init%3600/60);const bg=el('div',{id:'dlgbg'}),msg=el('p');
+bg.append(el('div',{className:'dlg'},el('h3',{textContent:'Limit dzienny'}),el('div',{className:'wp'},wheel(24,h0,1,v=>{h0=v}),el('b',{textContent:'h'}),wheel(60,m0,1,v=>{m0=v}),el('b',{textContent:'min'})),msg,
+el('button',{className:'okb',textContent:'Zatwierdź',onclick:()=>{const sec=h0*3600+m0*60;if(sec<60){msg.textContent='Limit musi wynosić co najmniej 1 minutę.';return}bg.remove();cb(sec)}}),el('button',{textContent:'Anuluj',onclick:()=>bg.remove()})));document.body.append(bg)}
+async function pickApp(){const r=await nc('getApps'),apps=(r&&r.apps)||[];
+const bg=el('div',{id:'dlgbg'}),close=()=>bg.remove(),list=el('div',{style:'max-height:50vh;overflow:auto'}),q=el('input',{type:'search',placeholder:'Szukaj aplikacji'});q.setAttribute('aria-label','Szukaj aplikacji');
+const fill=()=>list.replaceChildren(...apps.filter(a=>a.label.toLowerCase().includes(q.value.toLowerCase())).slice(0,200).map(a=>el('button',{type:'button',textContent:a.label,onclick:()=>{close();limitDlg((s.lim.find(x=>x.pkg===a.pkg)||{}).sec||1800,sec=>setLim(a,sec))}})));
+q.oninput=fill;fill();
+bg.append(el('div',{className:'dlg wide'},el('h3',{textContent:'Dodaj aplikację'}),q,list,el('button',{textContent:'Anuluj',onclick:close})));document.body.append(bg)}
+async function renderLimits(){const root=$('limits');
+if(!LU()){root.replaceChildren(el('section',{},el('h3',{textContent:'Limity aplikacji'}),el('p',{textContent:'Ta funkcja działa tylko w zainstalowanej aplikacji na Androidzie. Na iPhonie Apple blokuje takie limity w aplikacjach spoza systemu, użyj tam Czasu przed ekranem.'})));return}
+const st=(await nc('getStatus'))||{},us=((await nc('getUsage'))||{}).usage||{};if(tab!=='limits')return;
+const perm=(label,ok,f)=>el('div',{className:'rowo'},el('span',{textContent:label}),ok?el('b',{textContent:'✓'}):el('button',{type:'button',textContent:'Przyznaj',onclick:f}));
+const g=el('input',{type:'checkbox',className:'sw2',checked:!!s.opt.guard});g.onchange=()=>{s.opt.guard=g.checked;save();pushLimits()};
+const cards=s.lim.map(l=>{const u=us[l.pkg]||0,fill=el('div');fill.style.width=Math.min(100,u/l.sec*100)+'%';if(u>=l.sec)fill.style.background='#e0483e';
+return el('section',{},el('div',{className:'erow'},el('h3',{textContent:l.label,style:'flex:1;margin:0'}),el('button',{type:'button',textContent:'Zmień limit',onclick:()=>limitDlg(l.sec,sec=>setLim(l,sec))}),el('button',{type:'button',textContent:'Usuń',onclick:()=>{s.lim=s.lim.filter(x=>x!==l);save();pushLimits();draw()}})),
+el('small',{className:'ex',textContent:`Dziś: ${fmtDur(u)} z ${fmtDur(l.sec)}`}),el('div',{className:'bar'},fill))});
+root.replaceChildren(el('section',{className:'cat'},el('h3',{textContent:'Limity aplikacji'}),el('p',{className:'ex',textContent:'Limity dzienne dla wybranych aplikacji. Po przekroczeniu limitu trzeba wrócić do Level Up i przejść wyzwanie, aby dostać dodatkowy czas.'}),
+perm('Dostęp do statystyk użycia',st.usage,()=>nc('openSettings',{type:'usage'})),perm('Wyświetlanie nad innymi aplikacjami',st.overlay,()=>nc('openSettings',{type:'overlay'})),
+perm('Powiadomienia',st.notif,async()=>{const ln=LN();if(ln)try{await ln.requestPermissions()}catch(e){}renderLimits()}),
+el('label',{className:'rowo'},el('span',{textContent:'Pilnuj limitów'}),g)),
+...(cards.length?cards:[el('p',{textContent:'Nie masz jeszcze żadnych limitów.'})]),el('button',{type:'button',className:'okb',textContent:'Dodaj aplikację',onclick:pickApp}))}
+function memGame(len,done){const cols=['#e0483e','#2e9e55','#3aa0ff','#ffb000'],rnd=()=>Array.from({length:len},()=>Math.floor(Math.random()*4));
+let seq=rnd(),pos=0,lock=true;const msg=el('p',{textContent:'Zapamiętaj kolejność'});
+const btns=cols.map((c,i)=>{const b=el('button',{type:'button',className:'mg',onclick:()=>press(i)});b.style.background=c;b.setAttribute('aria-label',String(i+1));return b});
+const flash=i=>{btns[i].classList.add('lit');setTimeout(()=>btns[i].classList.remove('lit'),350)};
+const play=async()=>{lock=true;pos=0;msg.textContent='Zapamiętaj kolejność';for(const i of seq){await sleep(650);flash(i)}await sleep(500);msg.textContent='Teraz Ty!';lock=false};
+const press=i=>{if(lock)return;flash(i);if(i!==seq[pos]){lock=true;msg.textContent='Pomyłka! Nowa sekwencja…';seq=rnd();setTimeout(play,1400);return}pos++;if(pos===seq.length){lock=true;msg.textContent='Brawo!';setTimeout(done,700)}};
+setTimeout(play,500);return el('div',{},msg,el('div',{className:'mgrid'},...btns))}
+function showBlock(pkg){if(blk)return;
+const l=s.lim.find(x=>x.pkg===pkg)||{pkg,label:pkg,sec:0},day=key(new Date());
+if(s.unl.d!==day)s.unl={d:day,n:0};
+const n=s.unl.n,extMin=Math.max(2,10-3*n),cost=10*(n+1),len=Math.min(12,4+2*n);
+const box=el('div'),root=el('div',{id:'blk'},box);document.body.append(root);blk=root;let tmr=0;
+const close=()=>{clearInterval(tmr);root.remove();blk=null},home=()=>{close();nc('openApp',{})};
+const B=(t,f,c)=>el('button',{type:'button',textContent:t,onclick:f,className:c||''});
+const head=()=>el('h2',{textContent:`Limit na ${l.label} wyczerpany`});
+const stage3=()=>box.replaceChildren(head(),el('p',{textContent:`Przedłużenie o ${extMin} min kosztuje ${cost} XP.`}),B('Tak, odblokuj',async()=>{points(-cost);s.unl.n++;save();await nc('grantExtension',{pkg,seconds:extMin*60});close();nc('openApp',{pkg})},'okb'),B('Wracam do planu',home));
+const stage2=()=>{clearInterval(tmr);box.replaceChildren(head(),el('h3',{textContent:'Wyzwanie: powtórz kolejność kolorów'}),memGame(len,stage3),B('Wracam do planu',home))};
+const stage1=used=>{let left=20;const more=B(`Odczekaj ${left} s`,stage2);more.disabled=true;const eq=Math.floor(used/2700);
+box.replaceChildren(head(),el('p',{textContent:`Dziś spędzono tu ${fmtDur(used)}.`}),...(eq>=1?[el('p',{textContent:`Tyle czasu wystarczyłoby na ${eq} × trening po 45 min.`})]:[]),el('p',{className:'ex',textContent:'Każde kolejne odblokowanie dzisiaj jest trudniejsze i krótsze.'}),B('Wracam do planu',home,'okb'),more);
+tmr=setInterval(()=>{if(document.hidden)left=20;else left--;if(left<=0){clearInterval(tmr);more.disabled=false;more.textContent='Chcę więcej czasu'}else more.textContent=`Odczekaj ${left} s`},1000)};
+nc('getUsage').then(r=>stage1(((r&&r.usage)||{})[pkg]||0))}
+const pvText=st=>st.pk===undefined?(st.pv||'–'):st.pk===null?'–':`${toU(st.pk)} ${U()} × ${st.pr}`;
+function swipe(content,onDel){
+const w=el('div',{className:'sw'}),tr=el('button',{className:'trash',textContent:'🗑',onclick:onDel});tr.setAttribute('aria-label','Usuń serię');
+let sx=0,sy=0,dx=0,mv=false,op=false;
+content.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;mv=false;content.style.transition='none'},{passive:true});
+content.addEventListener('touchmove',e=>{const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;if(!mv&&Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my))mv=true;if(mv){dx=Math.max(-90,Math.min(0,mx+(op?-80:0)));content.style.transform=`translateX(${dx}px)`}},{passive:true});
+content.addEventListener('touchend',()=>{content.style.transition='';if(mv){op=dx<-40;content.style.transform=op?'translateX(-80px)':''}});
+w.append(tr,content);return w}
+const wkText='Blokada wygaszania nie jest dostępna na tym urządzeniu lub w tej aplikacji.';
+document.addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}},{passive:true});
+function ping(){if(s.opt.sound&&ac){try{[0,.3].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.25,n);g.gain.exponentialRampToValueAtTime(.001,n+.25);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+.26)})}catch(e){}}
+if(s.opt.vib){try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}}
+function restCheck(){const now=Date.now();for(const v of Object.values(s.ses))if(v.sx&&!v.end)for(const e of v.sx)for(const st of e.sets)if(st.restEnd&&!st.nt&&now>=st.restEnd){st.nt=1;save();if(now-st.restEnd<5000)ping()}}
+async function wake(){const x=open&&s.ses[open.k+'|'+open.u],want=!!(s.opt.wake&&x&&x.from&&!x.end);
+if(want&&!wl&&!wkErr){if(!navigator.wakeLock)wkErr=true;else try{wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>{wl=null}}catch(e){wkErr=true}}
+else if(!want&&wl){try{await wl.release()}catch(e){}wl=null}
+$('wkmsg').textContent=wkErr&&s.opt.wake?wkText:''}
+const wakeBox=()=>{const c=el('input',{type:'checkbox',checked:!!s.opt.wake,className:'sw2'});c.onchange=()=>{s.opt.wake=c.checked;wkErr=false;save();draw()};return el('label',{className:'rowo'},el('span',{textContent:'Nie wygaszaj ekranu'+(wkErr?' (niedostępne tutaj)':'')}),c)};
+function period(){const t=date(key(new Date()));let a,b;
+if(stP==='week'){a=new Date(t);a.setDate(a.getDate()-(a.getDay()+6)%7+stO*7);b=new Date(a);b.setDate(b.getDate()+6)}
+else{a=new Date(t.getFullYear(),t.getMonth()+stO,1,12);b=new Date(a.getFullYear(),a.getMonth()+1,0,12)}return[a,b]}
+function chart(pts){const W=320,H=170,L=44,R=12,T=12,B=28,ns='http://www.w3.org/2000/svg';
+const n=(t,at,txt)=>{const e=document.createElementNS(ns,t);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;return e};
+const ys=pts.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys),sp=hi-lo||1;
+const X=i=>pts.length>1?L+i*(W-L-R)/(pts.length-1):(L+W-R)/2,Y=v=>T+(hi-v)/sp*(H-T-B);
+const svg=n('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Wykres postępów'});svg.style.color='var(--muted)';
+for(const v of new Set([lo,hi]))svg.append(n('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:'currentColor','stroke-opacity':.3}),n('text',{x:L-6,y:Y(v)+4,'text-anchor':'end','font-size':11,fill:'currentColor'},Math.round(v*10)/10));
+svg.append(n('polyline',{points:pts.map((p,i)=>X(i)+','+Y(p.y)).join(' '),fill:'none',stroke:'var(--acc)','stroke-width':2.5,'stroke-linejoin':'round'}));
+pts.forEach((p,i)=>svg.append(n('circle',{cx:X(i),cy:Y(p.y),r:4,fill:'var(--acc)'})));
+const dl=p=>date(p.k).toLocaleDateString(loc(),{day:'numeric',month:'numeric'});
+svg.append(n('text',{x:L,y:H-8,'font-size':11,fill:'currentColor'},dl(pts[0])));
+if(pts.length>1)svg.append(n('text',{x:W-R,y:H-8,'text-anchor':'end','font-size':11,fill:'currentColor'},dl(pts[pts.length-1])));
+return svg}
+function stats(){
+const today=key(new Date()),[a,b]=period(),pct=(d,p)=>p?Math.round(d/p*100)+'%':'–';
+let pt=0,dt=0,pw=0,dw=0,xp=0;
+for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=key(d);if(k>today)break;xp+=s.days[k]||0;
+for(const it of s.items)if(checkable(it)&&on(it,k)){const dn=isDone(it,k);if(it.id){pw++;if(dn)dw++}else{pt++;if(dn)dt++}}}
+const lab=stP==='week'?`${a.toLocaleDateString(loc(),{day:'numeric',month:'short'})} – ${b.toLocaleDateString(loc(),{day:'numeric',month:'short'})}`:a.toLocaleDateString(loc(),{month:'long',year:'numeric'});
+const sg=(t,v)=>{const x=el('button',{textContent:t,onclick:()=>{stP=v;stO=0;draw()}});x.setAttribute('aria-pressed',stP===v);return x};
+const nv=(t,d)=>el('button',{textContent:t,onclick:()=>{stO+=d;draw()}});
+const tot=pt+pw,dn=dt+dw,fill=el('div');fill.style.width=(tot?dn/tot*100:0)+'%';
+const sess=finished().reverse(),names=[...new Set(sess.flatMap(v=>v.sx.map(e=>e.n)))];
+if(!names.includes(stEx))stEx=names[0]||'';
+const sel1=el('select',{className:'m',onchange:e=>{stEx=e.target.value;draw()}},...names.map(n=>el('option',{value:n,textContent:n,selected:n===stEx})));sel1.setAttribute('aria-label','Ćwiczenie');
+const sel2=el('select',{className:'m',onchange:e=>{stM=e.target.value;draw()}},el('option',{value:'top',textContent:`Najcięższa seria (${U()})`,selected:stM==='top'}),el('option',{value:'vol',textContent:`Objętość (${U()} × powt.)`,selected:stM==='vol'}));sel2.setAttribute('aria-label','Miara');
+const pts=sess.map(v=>{const e=v.sx.find(q=>q.n===stEx);if(!e)return null;const d=e.sets.filter(z=>z.done);return d.length?{k:v.k,y:toU(stM==='top'?Math.max(...d.map(z=>+z.kg||0)):vol(e))}:null}).filter(Boolean);
+const sum=pts.length>1?`${pts[0].y} → ${pts[pts.length-1].y} ${U()} (${pts[pts.length-1].y>=pts[0].y?'+':'−'}${Math.round(Math.abs(pts[pts.length-1].y-pts[0].y)*10)/10})`:'';
+const seg=el('div',{className:'seg'},sg('Tydzień','week'),sg('Miesiąc','month'));
+$('stats').replaceChildren(seg,el('div',{className:'seg'},nv('‹',-1),el('b',{textContent:lab,style:'flex:3;text-align:center;align-self:center'}),nv('›',1)),
+el('section',{},el('h3',{textContent:`Wykonanie: ${pct(dn,tot)}`}),el('div',{className:'bar'},fill),
+el('p',{textContent:`Zadania: ${dt} z ${pt} (${pct(dt,pt)})`}),el('p',{textContent:`Treningi: ${dw} z ${pw} (${pct(dw,pw)})`}),el('p',{textContent:`XP w tym okresie: ${xp}`}),el('p',{className:'ex',textContent:'Liczone do dziś. Nie licząc aktywności bez odhaczania.'})),
+el('section',{},el('h3',{textContent:'Postępy siły'}),...(names.length?[sel1,sel2,pts.length?chart(pts):el('p',{textContent:'Brak ukończonych serii tego ćwiczenia.'}),el('p',{textContent:sum})]:[el('p',{textContent:'Wykres pojawi się po pierwszym zakończonym treningu.'})])),prCard())}
+function histView(){
+const all=finished();
+$('hist').replaceChildren(...(all.length?all.map(v=>{
+const p=all.find(q=>q.tid===v.tid&&q.at<v.at),tot=a=>a.sx.reduce((n,e)=>n+vol(e),0);
+const cmp=(now,old)=>old==null?'':el('span',{className:now>=old?'up':'down',textContent:` ${now>=old?'▲ +':'▼ −'}${toU(Math.abs(now-old))} ${U()}`});
+return el('section',{},el('h3',{textContent:`${date(v.k).toLocaleDateString(loc(),{day:'numeric',month:'long',year:'numeric'})}: ${v.tn} (${mmss(v.ms)})`}),
+el('p',{},`Objętość razem: ${toU(tot(v))} ${U()}`,cmp(tot(v),p?tot(p):null),p?' względem poprzedniego treningu':' (pierwszy taki trening)'),
+...v.sx.map(e=>{const pe=p&&p.sx.find(q=>q.n===e.n),d=e.sets.filter(z=>z.done);
+return el('p',{},`${e.n}${(v.prs||[]).some(p=>p.n===e.n)?' 🏆':''}: ${d.length?d.map(z=>`${toU(z.kg||0)}×${z.r||0}`).join(', '):'brak ukończonych serii'}`,el('br'),el('small',{className:'ex'},`objętość ${toU(vol(e))} ${U()}`),cmp(vol(e),pe?vol(pe):null))}))}):[el('p',{textContent:'Brak zakończonych treningów.'})]))}
+function session(){
+const it=open&&s.items.find(i=>i.u===open.u),t=it&&s.tpl.find(x=>x.id===it.id);
+if(!t){open=null;$('ses').replaceChildren();$('manage').hidden=false;return}
+$('manage').hidden=true;
+const id=open.k+'|'+open.u,today=key(new Date()),x=s.ses[id]||(s.ses[id]={ms:0});
+if(!x.sx){const p=finished().find(q=>q.tid===t.id);x.k=open.k;x.tid=t.id;x.tn=t.name;
+x.sx=t.ex.map(e=>{const pe=p&&p.sx.find(q=>q.n===e.n);const sets=e.sets.map((st,i)=>{const ps=pe&&pe.sets[i];return{kg:st.kg!==''&&st.kg!=null?st.kg:(ps?ps.kg:''),r:st.r!==''&&st.r!=null?st.r:(ps?ps.r:''),pk:ps?(ps.kg||0):null,pr:ps?(ps.r||0):null}});return{n:e.n,rest:e.rest||120,sets,b:{rest:e.rest||120,sets:sets.map(z=>({kg:z.kg,r:z.r}))}}})}
+const can=!x.end&&(open.k===today||x.from||x.ms>0),plan=it.h?mins(it.e)-mins(it.h):60,put=()=>{save();draw()};
+const btn=(textContent,onclick)=>el('button',{textContent,onclick});
+const field=(st,k,label)=>{const i=el('input',{type:'number',value:k==='kg'&&st.kg!==''&&st.kg!=null?toU(st.kg):st[k],placeholder:k==='kg'?U():'powt.',disabled:!can,min:0,step:'any'});i.inputMode='decimal';i.setAttribute('aria-label',label);i.oninput=()=>{st[k]=k==='kg'?fromU(i.value):i.value;save()};return i};
+const blocks=x.sx.map(ex=>{
+const rows=ex.sets.flatMap((st,i)=>{
+const chk=el('button',{className:'chk'+(st.done?' on':''),textContent:'✓',disabled:!can,onclick:()=>{st.done=!st.done;
+if(st.done){if(!x.from)x.from=Date.now();st.restLen=ex.rest;st.restEnd=Date.now()+ex.rest*1000;st.nt=0;restNote(st.restEnd,ex.n)}else{delete st.restEnd;restCancel()}put()}});chk.setAttribute('aria-label','Seria wykonana');
+const line=el('div',{className:'set'+(st.done?' ok':'')},el('b',{textContent:i+1}),el('small',{textContent:pvText(st)}),field(st,'kg',U()),field(st,'r','Powtórzenia'),chk);
+const fill=el('i'),lab=el('span'),rb=el('div',{className:'rb'},fill,lab);
+rb.upd=()=>{const rem=st.restEnd?st.restEnd-Date.now():0;if(st.restEnd&&rem>0){lab.textContent=mmss(rem);fill.style.width=rem/(st.restLen*1000)*100+'%';rb.classList.add('act')}
+else{lab.textContent=st.restEnd?'Koniec przerwy':mmss(ex.rest*1000);fill.style.width=st.restEnd?'0%':'100%';rb.classList.remove('act')}};rb.upd();
+return[can?swipe(line,()=>{ex.sets.splice(i,1);put()}):line,rb]});
+return el('section',{},el('div',{style:'display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem'},el('h3',{textContent:ex.n}),el('span',{},el('small',{className:'ex',textContent:'Przerwa '}),restPicker(()=>ex.rest,v=>{ex.rest=v;save()},!can))),
+el('div',{className:'set hd'},el('span',{textContent:'#'}),el('span',{textContent:'POPRZEDNIO'}),el('span',{textContent:U().toUpperCase()}),el('span',{textContent:'POWT.'}),el('span',{textContent:'✓'})),
+...rows,...(can?[btn('Dodaj serię',()=>{const l=ex.sets[ex.sets.length-1]||{kg:'',r:''};ex.sets.push({kg:l.kg,r:l.r,pk:null});put()})]:[]))});
+const all=x.sx.flatMap(e=>e.sets);
+const actions=can?[btn(x.from?'Wstrzymaj':x.ms?'Wznów':'Rozpocznij trening',()=>{if(x.from){x.ms=spent(x);x.from=0}else x.from=Date.now();put()}),
+...(x.from||x.ms?[btn('Zakończ',()=>{x.ms=spent(x);x.from=0;x.end=true;x.at=Date.now();x.done=all.length>0&&all.every(z=>z.done);
+const m=x.ms/60000;x.note=!x.done?'Nie wszystkie serie są odhaczone, więc bez XP.':m>plan*1.15?'Trening zrobiony, ale trwał dłużej niż plan. +20 XP':m<plan*.7?'Skończone dużo szybciej niż plan. +20 XP':'W sam raz z czasem! +30 XP';
+if(x.done)points(m>=plan*.7&&m<=plan*1.15?30:20);x.prs=updatePR(x);restCancel();put();if(x.done)askChanges(x,t)}),(b=>{b.className='dl';return b})(btn('Odwołaj trening',()=>ask(t.name,['Odwołać ten trening? Postęp tej sesji zostanie usunięty.'],[{t:'Tak, odwołaj',c:'danger',f:()=>{delete s.ses[id];restCancel();open=null;tab='home';save();draw()}},{t:'Wracam do treningu'}])))]:[])]:[];
+const back=btn('Wróć',()=>{open=null;tab='home';draw()});back.className='back';
+if(actions.length)actions[0].className='okb';
+$('ses').replaceChildren(el('div',{className:'sbar'},el('div',{className:'srow'},back,el('div',{id:'clock',textContent:clock(spent(x))})),...(actions.length?[el('div',{className:'acts'},...actions)]:[])),
+el('section',{},el('h3',{textContent:`${t.name}, ${date(open.k).toLocaleDateString(loc(),{day:'numeric',month:'long'})}`}),el('p',{textContent:`Plan: ${plan} min`}),...(can?[wakeBox()]:[]),el('p',{textContent:x.note||(can?'Odhaczenie pierwszej serii włącza stoper.':'Ten trening możesz rozpocząć w zaplanowanym dniu.')}),...(x.prs&&x.prs.length?[el('h3',{textContent:'Nowe rekordy!'}),...x.prs.map(prLine)]:[])),
+...blocks)}
+const tplSummary=t=>t.ex.length?t.ex.map(e=>`${e.sets.length} × ${e.n}`).join(', '):'Brak ćwiczeń';
+function tplCard(t,onclick,menu){
+const last=finished().find(v=>v.tid===t.id),d=last?Math.floor((Date.now()-last.at)/864e5):-1;
+const when=d<0?'–':d<1?'dzisiaj':d<2?'wczoraj':`${d} dni temu`;
+const c=el('div',{className:'tcard',onclick},el('h3',{textContent:t.name}),el('p',{className:'sum',textContent:tplSummary(t)}),el('small',{className:'ex'},'🕒 ',el('span',{textContent:when})));
+if(menu){const b=el('button',{type:'button',className:'dots',textContent:'•••',onclick:e=>{e.stopPropagation();menuFor(t)}});b.setAttribute('aria-label','Menu treningu');c.append(b)}
+return c}
+function openPick(){const bg=el('div',{id:'dlgbg'}),close=()=>bg.remove();
+bg.append(el('div',{className:'dlg wide'},el('h3',{textContent:'Wybierz trening'}),
+s.tpl.length?el('div',{className:'grid'},...s.tpl.map(t=>tplCard(t,()=>{pickId=t.id;close();draw()},false))):el('p',{textContent:'Nie masz jeszcze treningów. Utwórz je w zakładce Treningi.'}),
+...(pickId?[el('button',{textContent:'Usuń wybór',onclick:()=>{pickId='';close();draw()}})]:[]),el('button',{textContent:'Anuluj',onclick:close})));document.body.append(bg)}
+function delTpl(t){ask(t.name,['Na pewno usunąć ten trening? Zniknie też z planera.'],[{t:'Tak, usuń',c:'danger',f:()=>{s.tpl=s.tpl.filter(x=>x!==t);s.items=s.items.filter(i=>i.id!==t.id);if(edId===t.id)edId=null;save();draw()}},{t:'Anuluj'}])}
+function menuFor(t){ask(t.name,[],[{t:'Edytuj',f:()=>{edId=t.id;draw()}},{t:'Duplikuj',f:()=>{s.tpl.push({id:String(Date.now()),name:t.name+' (2)',ex:JSON.parse(JSON.stringify(t.ex))});save();draw()}},{t:'Usuń trening',f:()=>delTpl(t)},{t:'Anuluj'}])}
+function renderTpls(){const t=edId&&s.tpl.find(x=>x.id===edId);if(edId&&!t)edId=null;$('nt').hidden=!!t;
+$('tpls').replaceChildren(...(t?[editor(t)]:s.tpl.length?[el('div',{className:'grid'},...s.tpl.map(x=>tplCard(x,()=>{edId=x.id;draw()},true)))]:[]))}
+function editor(t){
+const aria=(e,l)=>{e.setAttribute('aria-label',l);return e};
+const fld=(st,k,label)=>{const i=el('input',{type:'number',value:k==='kg'&&st.kg!==''&&st.kg!=null?toU(st.kg):st[k],placeholder:k==='kg'?U():'powt.',min:0,step:'any'});i.inputMode='decimal';i.oninput=()=>{st[k]=k==='kg'?fromU(i.value):i.value;save()};return aria(i,label)};
+const nm=aria(el('input',{value:t.name,maxLength:40}),'Nazwa treningu');nm.oninput=()=>{t.name=nm.value;save()};
+const back=el('button',{type:'button',className:'back',textContent:'Wróć',onclick:()=>{edId=null;draw()}});
+const blocks=t.ex.map((ex,ei)=>{
+const en=aria(el('input',{value:ex.n,maxLength:60}),'Nazwa ćwiczenia');en.oninput=()=>{ex.n=en.value;save()};
+const mv=(d,lab,txt)=>aria(el('button',{type:'button',textContent:txt,disabled:ei+d<0||ei+d>=t.ex.length,onclick:()=>{t.ex.splice(ei+d,0,t.ex.splice(ei,1)[0]);save();draw()}}),lab);
+const rm=aria(el('button',{type:'button',textContent:'🗑',onclick:()=>{t.ex.splice(ei,1);save();draw()}}),'Usuń ćwiczenie');
+const rows=ex.sets.map((st,i)=>el('div',{className:'set e'},el('b',{textContent:i+1}),fld(st,'kg',U()),fld(st,'r','Powtórzenia'),aria(el('button',{type:'button',textContent:'✕',onclick:()=>{ex.sets.splice(i,1);save();draw()}}),'Usuń serię')));
+return el('section',{},el('div',{className:'erow'},en,mv(-1,'W górę','↑'),mv(1,'W dół','↓'),rm),
+el('div',{className:'set hd e'},el('span',{textContent:'#'}),el('span',{textContent:U().toUpperCase()}),el('span',{textContent:'POWT.'}),el('span')),
+...rows,el('div',{className:'erow'},el('button',{type:'button',textContent:'Dodaj serię',onclick:()=>{const l=ex.sets[ex.sets.length-1]||{kg:'',r:''};ex.sets.push({kg:l.kg,r:l.r});save();draw()}}),el('small',{className:'ex',textContent:'Przerwa '}),restPicker(()=>ex.rest,v=>{ex.rest=v;save()},false)))});
+const inp=(ph,cls='',type='number')=>aria(el('input',{placeholder:ph,type,className:cls,min:0,step:'any'}),ph);
+const n=inp('Ćwiczenie, np. bench press','wide','text'),se=inp('Serie'),kg=inp(U()),re=inp('Powt.');
+n.required=se.required=re.required=true;se.min=1;let rs=120;
+const f=el('form',{className:'row'},n,se,kg,re,el('div',{className:'full'},el('small',{className:'ex',textContent:'Przerwa '}),restPicker(()=>rs,v=>{rs=v},false)),el('button',{textContent:'Dodaj ćwiczenie'}));
+f.onsubmit=e=>{e.preventDefault();t.ex.push({n:n.value.trim(),rest:rs||120,sets:Array.from({length:Math.max(1,+se.value)},()=>({kg:kg.value===''?'':fromU(kg.value),r:re.value}))});save();draw()};
+return el('div',{},el('div',{className:'erow'},back,nm),...blocks,el('section',{},f),el('button',{type:'button',className:'danger',textContent:'Usuń trening',onclick:()=>delTpl(t)}))}
+function draw(){
+const today=key(new Date());$('lvl').textContent='Poziom '+(Math.floor(s.xp/100)+1);
+$('fill').style.width=s.xp%100+'%';
+$('xpl').textContent=`${s.xp%100}/100 XP do kolejnego poziomu. Seria dni: ${streak()} 🔥`;
+for(const x of ['home','plan','tpl','hist','stats','limits']){$('t-'+x).setAttribute('aria-pressed',x===tab);$(x).hidden=x!==tab}
+calendar(today);
+$('date').textContent=$('date2').textContent=date(sel).toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'});
+const items=s.items.filter(i=>on(i,sel)).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'));
+timeline(items);session();histView();if(tab==='stats')stats();if(tab==='limits')renderLimits();wake();syncNotif();
+$('list').replaceChildren(...(items.length?items.map(row):[el('p',{textContent:'Nic nie zaplanowano na ten dzień.'})]));
+$('edit').replaceChildren(...items.map(editRow));
+if(pickId&&!s.tpl.some(t=>t.id===pickId))pickId='';
+const pt=s.tpl.find(t=>t.id===pickId);
+$('what').replaceChildren(el('button',{type:'button',className:'pickb',onclick:openPick},el('b',{textContent:pt?pt.name:'Wybierz trening'}),el('br'),el('small',{className:'ex',textContent:pt?tplSummary(pt):'lub wpisz nazwę aktywności poniżej'})));
+$('in').hidden=$('kind').hidden=!!pickId;
+const evk=!pickId&&$('kind').value==='event';$('rep').hidden=evk;$('days').hidden=evk||$('rep').value!=='pick';
+$('remw').replaceChildren(el('small',{className:'ex',textContent:evk?'Przypomnij z wyprzedzeniem':'Przypomnij przed rozpoczęciem'}),el('div',{},evk?dayPicker(()=>remDays,v=>{remDays=v}):restPicker(()=>remSec,v=>{remSec=v},false)));
+const tk=key(new Date()),ups=s.items.filter(i=>i.kind==='event'&&i.d&&i.d>=tk).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).slice(0,5);
+$('upc').replaceChildren(...(ups.length?[el('h3',{textContent:'Nadchodzące wydarzenia'}),...ups.map(i=>{const n=Math.round((date(i.d)-date(tk))/864e5);return el('p',{},'⭐ '+i.t+' ',el('small',{className:'ex',textContent:date(i.d).toLocaleDateString(loc(),{day:'numeric',month:'long'})+(i.h?', '+i.h:'')+' · '}),el('small',{className:'ex',textContent:n===0?'dzisiaj':n===1?'jutro':`za ${n} dni`}))})]:[]));
+renderTpls()}
+for(const x of ['home','plan','tpl','hist','stats','limits'])$('t-'+x).onclick=()=>{tab=x;if(x==='tpl')edId=null;draw()};
+$('kind').onchange=draw;
+$('rep').onchange=()=>$('days').hidden=$('rep').value!=='pick';
+$('nt').onsubmit=e=>{e.preventDefault();const name=$('tn').value.trim();if(name){s.tpl.push({id:String(Date.now()),name,ex:[]});$('tn').value='';save();draw()}};
+$('f').onsubmit=e=>{e.preventDefault();
+const id=pickId,t=$('in').value.trim(),kd=id?'task':$('kind').value,r=kd==='event'?'once':$('rep').value;
+const wd=r==='work'?[1,2,3,4,5]:r==='end'?[6,0]:r==='pick'?[...$('days').querySelectorAll(':checked')].map(c=>+c.value):null;
+if(!id&&!t){$('msg').textContent='Wpisz nazwę aktywności.';return}
+if(wd&&!wd.length){$('msg').textContent='Zaznacz przynajmniej jeden dzień.';return}
+if(sel<key(new Date())){$('msg').textContent='Nie można dodawać do minionych dni. Wybierz dzisiejszy lub późniejszy.';return}
+if($('to').value<=$('from').value){$('msg').textContent='Godzina „do” musi być później niż „od”.';return}
+const it=id?{id}:{t};it.u='a'+Date.now();it.h=$('from').value;it.e=$('to').value;it.kind=kd;it.rem=remSec;if(kd==='event')it.rd=remDays;if(!$('nf').checked)it.nf=false;it.f=key(new Date());it.log={};if(r==='once')it.d=sel;else if(wd)it.wd=wd;
+s.items.push(it);$('in').value='';$('msg').textContent='Dodano do planu.';save();draw()};
+const drawer=o=>{$('drawer').classList.toggle('open',o);$('veil').hidden=!o};
+$('menu').onclick=()=>drawer(true);$('veil').onclick=()=>drawer(false);
+document.querySelectorAll('#drawer button').forEach(b=>b.addEventListener('click',()=>drawer(false)));
+const say=t=>$('smsg').textContent=t,dump=()=>JSON.stringify(s);
+const stab=t=>{for(const k of['pref','theme','data']){$(k).hidden=t!==k;$('s-'+k).setAttribute('aria-pressed',t===k)}if(t==='theme')renderTheme()};
+$('s-pref').onclick=()=>{say('');stab('pref')};$('s-theme').onclick=()=>{say('');stab('theme')};$('s-data').onclick=()=>{say('');stab('data')};
+$('cog').onclick=()=>{say('');stab('pref');$('o-sound').checked=s.opt.sound;$('o-vib').checked=s.opt.vib;$('o-wake').checked=s.opt.wake;$('o-lang').value=s.opt.lang;$('o-unit').value=s.opt.unit;$('o-remind').checked=s.opt.remind;$('o-lead').replaceChildren(restPicker(()=>s.opt.lead,v=>{s.opt.lead=v;save()},false));$('remnote').textContent=nat()?'':'Przypomnienia działają w zainstalowanej aplikacji na telefonie.';$('wkmsg').textContent=wkErr?wkText:'';$('sheet').hidden=false};
+$('sclose').onclick=()=>$('sheet').hidden=true;
+for(const[id,k]of[['o-sound','sound'],['o-vib','vib'],['o-wake','wake'],['o-remind','remind']])$(id).onchange=()=>{s.opt[k]=$(id).checked;if(k==='wake')wkErr=false;if(k==='remind')remindToggle();save();draw()};
+$('o-lang').onchange=()=>{s.opt.lang=$('o-lang').value;save();document.documentElement.lang=s.opt.lang;draw();walk(document.body)};
+$('o-unit').onchange=()=>{s.opt.unit=$('o-unit').value;save();draw()};
+$('o-test').onclick=()=>{if(!s.opt.sound&&!s.opt.vib)say('Włącz dźwięk lub wibrację.');else{say('');ping()}};
+$('bk-show').onclick=()=>{$('bk').value=dump();$('bk').select();say('Skopiuj zawartość pola i zachowaj ją np. w notatkach.')};
+$('bk-save').onclick=async()=>{try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:'levelup-kopia-'+key(new Date())+'.json',data:dump()});say('Kopia zapisana.')}catch(e){$('bk').value=dump();say(e&&e.code==='declined'?'Anulowano zapis.':'Zapis do pliku jest tu niedostępny. Skopiuj dane z pola poniżej.')}};
+$('bk-file').onchange=async e=>{const f=e.target.files[0];if(f){$('bk').value=await f.text();say('Plik wczytany do pola. Stuknij „Wczytaj z pola”, aby zastąpić dane.')}};
+$('bk-load').onclick=e=>{if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='Stuknij jeszcze raz, aby zastąpić dane';return}
+delete e.target.dataset.ok;e.target.textContent='Wczytaj z pola (zastąpi obecne dane)';
+try{const d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.items)||!Array.isArray(d.tpl))throw 0;localStorage.setItem('lvlup',JSON.stringify(d));location.reload()}catch(err){say('To nie wygląda na kopię z tej aplikacji.')}};
+$('wipe').oninput=()=>$('wipego').disabled=$('wipe').value.trim().toLowerCase()!=='plan';
+$('wipego').onclick=()=>{try{localStorage.removeItem('lvlup')}catch(e){}s={xp:0,days:{},items:[],tpl:[],ses:{},pr:{},lim:[],unl:{d:'',n:0},opt:s.opt};pushLimits();open=null;tab='home';sel=key(new Date());save();$('wipe').value='';$('wipego').disabled=true;$('sheet').hidden=true;draw()};
+timeW($('wfrom'),$('from'),8);timeW($('wto'),$('to'),9);
+const SKIP=/^(SCRIPT|STYLE|TEXTAREA)$/;
+function tx(n){if(!n.parentNode||SKIP.test(n.parentNode.nodeName))return;const o=n.__o!==undefined&&n.data===n.__t?n.__o:n.data,t=tr(o);n.__o=o;n.__t=t;if(n.data!==t)n.data=t}
+function ax(e){const o=e.__oa=e.__oa||{};for(const a of['placeholder','aria-label','title']){if(!e.hasAttribute(a))continue;const cur=e.getAttribute(a),orig=o[a]&&o[a].t===cur?o[a].o:cur,t=tr(orig);o[a]={o:orig,t};if(cur!==t)e.setAttribute(a,t)}}
+function walk(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[];let n;while(n=w.nextNode())a.push(n);a.forEach(tx);
+if(root.querySelectorAll)[root,...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach(ax)}
+new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(n=>{if(n.nodeType===3)tx(n);else if(n.nodeType===1)walk(n)});if(m.type==='characterData')tx(m.target)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();if(nat())checkPending()}});
+applyTheme();draw();document.documentElement.lang=s.opt.lang;walk(document.body);
+if(nat()){pushLimits();scheduleReminders();checkPending();const l=LU();if(l&&l.addListener)l.addListener('limitHit',e=>showBlock(e.pkg))}
+const nw=document.querySelector('#day .now');if(nw)$('line').scrollLeft=nw.offsetLeft-150;
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
